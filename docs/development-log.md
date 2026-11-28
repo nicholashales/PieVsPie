@@ -31,3 +31,10 @@ Started from the owner handover on `2026-codex-development` (`daec026`), based o
 ### Review handoff
 
 - Implementation commit: `a10d27f`. The review destination is `2026-cloudflare-migration`. Native Git read and a dry-run push worked, but GitHub CLI authentication was unavailable for opening the PR. No remote branch was updated. Confirm the Workers Builds preview triggers before publishing.
+
+### PR #1 release-readiness review
+
+- GitHub [PR #1](https://github.com/nicholashales/PieVsPie/pull/1) targets `2026-cloudflare-migration` from `2026-codex-development`. The owner confirmed pushes to the development branch do not trigger Workers Builds.
+- The private key had already been removed in `9323c53`. Removed the public companion from the development tip and verified both paths are ignored with `git check-ignore --no-index mykey mykey.pub`. Recorded the owner's key identification in the [historical remediation plan](ssh-key-remediation.md).
+- `npm test` passed all 13 tests. `npm run build` passed. `npx --no-install wrangler d1 migrations apply DB --local --persist-to "$pvp_release/state"` applied migrations to a fresh disposable D1, and the corresponding `migrations list` reported none pending. With `npx --no-install wrangler dev --local --ip 127.0.0.1 --port 8793 --persist-to "$pvp_release/state"`, health, arena, and rules passed. Both key URLs and the disabled practice route returned 404.
+- The checked-in Wrangler configuration targets test D1. Production readiness still needs a separate production binding, remote test migration-ledger reconciliation, final roster and ordered pairings, printed QR proofs, staging checks on phones and a corporate network, and a verified archive and rollback plan. No production or staging configuration was applied during this review.

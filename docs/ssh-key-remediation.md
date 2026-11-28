@@ -1,6 +1,6 @@
 # Historical SSH key remediation
 
-The passphrase-encrypted Ed25519 private key was added in commit `ff55942` on 30 November 2025. Identify its matching public key using the SHA256 fingerprint `SHA256:YTf0CmytQ+G8/irKITW+5jtUtYcKtdLLdSvNkKgUgwI`. The development-branch removal is a forward change. Earlier commits and other branches can still contain the private key.
+The passphrase-encrypted Ed25519 private key was added in commit `ff55942` on 30 November 2025. Identify its matching public key using the SHA256 fingerprint `SHA256:YTf0CmytQ+G8/irKITW+5jtUtYcKtdLLdSvNkKgUgwI`. Both key files were removed from the development branch in forward commits. Earlier commits and other branches can still contain the private key. The owner traced it to initial GitHub SSH setup on a Mac and confirmed that its fingerprint differs from the currently registered personal GitHub SSH key. Historical revocation and trust on other systems remain unverified.
 
 ## Revoke and verify
 

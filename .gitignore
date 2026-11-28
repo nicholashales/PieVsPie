@@ -10,7 +10,6 @@
 /mykey
 /mykey.*
 /mykey~
-!/mykey.pub
 .env
 .env.*
 !.env.example
