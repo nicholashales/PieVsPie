@@ -14,7 +14,12 @@ const arena = new Image();
 arena.onload = draw;
 arena.src = '/images/other/original/Arena.png';
 
-const prefix = 'pvp-judge-event:';
+const isQualifying = location.pathname === '/qualifying/';
+const prefix = isQualifying ? 'pvp-qualifying-vote:' : 'pvp-judge-event:';
+const endpoint = isQualifying ? '/api/qualifying' : '/api/battle';
+const nextPair = byId('nextPair');
+let round = null;
+let qualifyingArt = {};
 let battle = null;
 let editing = null;
 let replacing = null;
@@ -47,14 +52,18 @@ function setArtwork() {
     const filename = encodeURIComponent(name.replaceAll(' ', '-'));
     const image = new Image();
     corner.image = image;
+    const id = qualifyingArt[corner.value];
+    const sprite = number => id
+      ? '/images/qualifying/' + id + '-' + corner.value + '-' + ['neutral', 'win', 'lose'][number - 1] + '.png'
+      : '/images/fighters/800h/' + filename + '-' + number + '.png';
     image.onload = draw;
     image.onerror = () => {
       if (pose !== 1 && corner.image === image) {
         image.onerror = null;
-        image.src = '/images/fighters/800h/' + filename + '-1.png';
+        image.src = sprite(1);
       }
     };
-    image.src = '/images/fighters/800h/' + filename + '-' + pose + '.png';
+    image.src = sprite(pose);
   }
   draw();
 }
@@ -176,20 +185,22 @@ function entries() {
 }
 
 function renderQueue(pending = entries()) {
+  if (isQualifying) byId('voteHistory').hidden = !pending.length;
   byId('outbox').replaceChildren(...pending.map(({key, operation, rejected}) => {
     const row = document.createElement('li');
     const text = document.createElement('p');
-    text.textContent = operation.code + ' · ' + operation.action + ' · ' + operation.winner +
+    text.textContent = (isQualifying ? operation.label : operation.code + ' · ' + operation.action + ' · ' + operation.winner) +
       (rejected ? ' · Needs review: ' + rejected : ' · Pending confirmation') +
       (operation.notes ? '\n' + operation.notes : '');
     row.append(text);
     if (rejected) {
-      row.append(button('Review current votes', async () => {
+      if (!isQualifying) row.append(button('Review current votes', async () => {
         openCode(operation.code);
         if (!await load(operation.code)) return;
         const vote = battle.votes.find(item => item.judge_id === operation.judgeId);
         if (vote && operation.action === 'edit') editVote(vote, operation, key);
-      }), button('Discard local operation', () => {
+      }));
+      row.append(button('Discard local operation', () => {
         if (!confirm('Discard this rejected local operation?')) return;
         try {
           localStorage.removeItem(key);
@@ -242,8 +253,9 @@ async function flush() {
     for (const {key, operation, rejected} of entries()) {
       if (rejected) continue;
       try {
-        const response = await fetch('/api/battle', {
-          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(operation),
+        const body = isQualifying ? {token: operation.token, winner: operation.winner, notes: operation.notes} : operation;
+        const response = await fetch(endpoint, {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
           signal: AbortSignal.timeout(10000)
         });
         const data = await response.json();
@@ -265,7 +277,7 @@ async function flush() {
       }
     }
     const visibleCode = new URLSearchParams(location.search).get('code');
-    if (refreshed.has(visibleCode)) await load(visibleCode, false);
+    if (!isQualifying && refreshed.has(visibleCode)) await load(visibleCode, false);
     const remaining = entries();
     renderQueue(remaining);
     if (remaining.some(entry => !entry.rejected)) {
@@ -300,6 +312,10 @@ byId('judgeForm').onsubmit = event => {
   event.preventDefault();
   const selected = radios.find(radio => radio.checked);
   if (!selected) return;
+  if (isQualifying) {
+    submitQualifying(selected.value);
+    return;
+  }
   const winner = corners.find(corner => corner.value === selected.value).select.value;
   if (enqueue(editing ? 'edit' : 'add', editing, winner, notes.value.trim(), replacing)) clearForm();
 };
@@ -313,7 +329,60 @@ window.addEventListener('storage', event => {
   }
 });
 document.addEventListener('visibilitychange', () => {if (!document.hidden) void flush();});
-const initialCode = new URLSearchParams(location.search).get('code') ?? '';
-openCode(initialCode);
-void load(initialCode);
+async function loadQualifyingPair() {
+  round = null;
+  nextPair.hidden = true;
+  byId('judgeControls').disabled = true;
+  byId('battleStatus').textContent = 'Drawing a pair…';
+  try {
+    const response = await fetch(endpoint, {signal: AbortSignal.timeout(10000)});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    round = data;
+    qualifyingArt = data.art;
+    radios.forEach(radio => {radio.checked = false;});
+    notes.value = '';
+    setPair(round, false);
+    byId('battleStatus').textContent = 'Choose the character you’d like to see make the cut.';
+    byId('judgeControls').disabled = false;
+  } catch (error) {
+    byId('battleStatus').textContent = error.message || 'Could not draw a pair.';
+    nextPair.textContent = 'Try again';
+    nextPair.hidden = false;
+  }
+}
+
+function submitQualifying(winner) {
+  if (!round) return;
+  const operation = {operationId: round.id, token: round.token, winner, label: round[winner], notes: notes.value.trim()};
+  try {
+    localStorage.setItem(prefix + round.id, JSON.stringify({operation}));
+  } catch {
+    byId('voteStatus').textContent = 'Browser storage is unavailable. The vote could not be queued.';
+    return;
+  }
+  round = null;
+  byId('judgeControls').disabled = true;
+  byId('voteStatus').textContent = 'Saved on this device. Awaiting confirmation.';
+  nextPair.textContent = 'Next pair';
+  nextPair.hidden = false;
+  renderQueue();
+  void flush();
+}
+
+if (isQualifying) {
+  byId('qualifyingHeading').hidden = false;
+  byId('votesHeading').textContent = 'Votes awaiting confirmation';
+  byId('submitBtn').textContent = 'CAST VOTE 🥊';
+  notes.placeholder = 'What made you choose this character? (optional)';
+  notes.previousElementSibling.querySelector('label').textContent = 'NOTES (OPTIONAL)';
+  nextPair.onclick = loadQualifyingPair;
+  void loadQualifyingPair();
+} else {
+  byId('loadBattle').hidden = false;
+  byId('voteHistory').hidden = false;
+  const initialCode = new URLSearchParams(location.search).get('code') ?? '';
+  openCode(initialCode);
+  void load(initialCode);
+}
 void flush();

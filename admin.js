@@ -1,4 +1,5 @@
 import { demoCode, restoreVote, sameOrigin } from './battle.js';
+import { availableCandidates, qualifyingStandings } from './qualifying.js';
 import { standings, battleQuery, battleWeights } from './standings.js';
 
 const legacyFields = ['request_id', 'competition', 'fight_code', 'red_fighter', 'white_fighter', 'winner',
@@ -25,7 +26,9 @@ const reports = {
   '/admin/audit': 'Audit history',
   '/admin/votes': 'Raw current votes',
   '/admin/weights': 'Battle weights',
-  '/admin/standings': 'Weighted standings'
+  '/admin/standings': 'Weighted standings',
+  '/admin/qualifying': 'Qualifying standings',
+  '/admin/qualifying-votes': 'Raw qualifying votes'
 };
 
 async function equal(a, b) {
@@ -60,6 +63,7 @@ function restoreForm(row) {
 }
 
 function report({path, fields, rows, page, scope, practice, paged, message}) {
+  const qualifying = path.startsWith('/admin/qualifying');
   const restore = path === '/admin/audit';
   const query = scope ? '?scope=' + scope : '';
   const pageUrl = n => path + query + (query ? '&amp;' : '?') + 'page=' + n;
@@ -73,7 +77,7 @@ function report({path, fields, rows, page, scope, practice, paged, message}) {
   const nav = Object.entries(reports).map(([url, label]) => '<a href="' + url +
     (url !== '/admin' && scope === 'demo' ? '?scope=demo' : '') + '">' + label + '</a>').join('');
   const scopes = path === '/admin' ? '<a href="/admin">All legacy</a><a href="/admin?scope=practice">Arena practice</a><a href="/admin?scope=load">Load tests</a>' :
-    practice ? '<a href="' + path + '">Registered battles</a><a href="' + path + '?scope=demo">Demo battles</a>' : '';
+    practice && !qualifying ? '<a href="' + path + '">Registered battles</a><a href="' + path + '?scope=demo">Demo battles</a>' : '';
   return html(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Pie vs Pie admin</title>
 <style>body{background:#1a1a2e;color:#f4e4c1;font:16px Arial;padding:16px}a{color:#f4e4c1;margin-right:12px}
@@ -81,7 +85,7 @@ function report({path, fields, rows, page, scope, practice, paged, message}) {
 td,th{padding:10px;border-bottom:1px solid #aaa;text-align:left;overflow-wrap:anywhere}th{background:#a00000;color:white}</style>
 <h1>PIE VS PIE — ${reports[path]}</h1><nav>${nav}</nav>
 <p>${scopes}<a href="${csvPath + query}">Download CSV</a></p>${message ? '<p role="status">' + esc(message) + '</p>' : ''}
-<p>${path === '/admin' ? 'Historical and synthetic legacy results' : scope === 'demo' ? 'Demo battles' : 'Registered battles'}
+<p>${path === '/admin' ? 'Historical and synthetic legacy results' : qualifying ? 'Qualifying Session' : scope === 'demo' ? 'Demo battles' : 'Registered battles'}
 ${paged ? ' · Page ' + page : ''}</p>
 <div class="table"><table><thead><tr>${headings}${restore ? '<th scope="col">Action</th>' : ''}</tr></thead>
 <tbody>${content}</tbody></table></div><p>${paged && page > 1 ? '<a href="' + pageUrl(page - 1) + '">Previous</a>' : ''}
@@ -137,12 +141,18 @@ export async function admin(request, env) {
     const practice = env.ENABLE_PRACTICE === 'true';
     const selected = url.searchParams.get('scope');
     const scope = path === '/admin' && ['practice', 'load'].includes(selected) ? selected :
-      path !== '/admin' && practice && selected === 'demo' ? 'demo' : '';
+      path !== '/admin' && !path.startsWith('/admin/qualifying') && practice && selected === 'demo' ? 'demo' : '';
     const filter = column => column + (scope === 'demo' ? " GLOB 'DEMO-*'" : " NOT GLOB 'DEMO-*'");
     let fields;
     let sql;
     let rows;
-    if (path === '/admin') {
+    if (path === '/admin/qualifying') {
+      fields = ['id', 'name', 'drawable', 'votes', 'wins', 'losses', 'winPct'];
+      rows = await qualifyingStandings(env.DB, await availableCandidates(request, env));
+    } else if (path === '/admin/qualifying-votes') {
+      fields = ['round_id', 'red_id', 'white_id', 'winner_id', 'notes', 'created_at'];
+      sql = 'SELECT ' + fields.join(',') + ' FROM qualifying_votes ORDER BY created_at DESC,round_id DESC';
+    } else if (path === '/admin') {
       fields = legacyFields;
       const where = scope ? " WHERE fight_code LIKE '" + (scope === 'load' ? 'TEST-' : 'ARENA-TEST-') + "%'" : '';
       sql = 'SELECT ' + fields.join(',') + ' FROM fight_results' + where + ' ORDER BY ' + dateOrder;

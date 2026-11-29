@@ -1,5 +1,6 @@
 import { battle } from './battle.js';
-import { rulesPage } from './rules-page.js';
+import { qualifying, qualifyingEnabled } from './qualifying.js';
+import { qualifyingRulesPage, rulesPage } from './rules-page.js';
 import { admin } from './admin.js';
 import { testPage } from './test-page.js';
 import { onRequestPost } from './functions/api/results.js';
@@ -13,11 +14,13 @@ export default {
     const url = new URL(request.url);
     const {pathname: path} = url;
     const read = request.method === 'GET' || request.method === 'HEAD';
-    const practice = env.ENABLE_PRACTICE === 'true';
+    const isQualifying = qualifyingEnabled(env);
+    const practice = !isQualifying && env.ENABLE_PRACTICE === 'true';
     if (read && (path === '/rules' || path === '/rules/')) {
-      return new Response(request.method === 'HEAD' ? null : rulesPage, {headers: html});
+      return new Response(request.method === 'HEAD' ? null : isQualifying ? qualifyingRulesPage : rulesPage, {headers: html});
     }
-    if (path === '/api/battle') return battle(request, env);
+    if (path === '/api/qualifying') return qualifying(request, env);
+    if (path === '/api/battle') return isQualifying ? missing() : battle(request, env);
     if (path === '/admin' || path.startsWith('/admin/')) return admin(request, env);
     if (path === '/api/health' && request.method === 'GET') return onRequestGet({request, env});
     if (practice && path === '/api/results' && request.method === 'POST') return onRequestPost({request, env});
@@ -33,6 +36,15 @@ export default {
       } catch {
         return Response.json({error: 'Database unavailable'}, {status: 503});
       }
+    }
+    if (read && isQualifying && ['/', '/arena', '/arena/', '/arena/index.html', '/qualifying'].includes(path)) {
+      return Response.redirect(new URL('/qualifying/', url), 302);
+    }
+    if (read && isQualifying && path === '/qualifying/') {
+      const response = await env.ASSETS.fetch(new Request(new URL('/arena/', url), request));
+      const headers = new Headers(response.headers);
+      headers.set('Referrer-Policy', 'no-referrer');
+      return new Response(response.body, {status: response.status, headers});
     }
     if (read && (path === '/' || path === '/arena')) {
       return Response.redirect(new URL('/arena/' + url.search, url), 302);

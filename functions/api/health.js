@@ -1,6 +1,14 @@
-export async function onRequestGet({env}) {
+import { availableCandidates, qualifyingConfigured, qualifyingEnabled } from '../../qualifying.js';
+
+export async function onRequestGet({request, env}) {
   const headers = {'Cache-Control': 'no-store'};
   try {
+    if (qualifyingEnabled(env)) {
+      if (!qualifyingConfigured(env)) return new Response('Unavailable', {status: 503, headers});
+      await env.DB.prepare('SELECT round_id FROM qualifying_votes LIMIT 1').first();
+      if ((await availableCandidates(request, env)).length < 2) return new Response('Unavailable', {status: 503, headers});
+      return new Response('OK', {headers});
+    }
     const results = await env.DB.batch([
       env.DB.prepare('SELECT request_id FROM fight_results LIMIT 1'),
       env.DB.prepare('SELECT fight_code FROM registered_fights LIMIT 1'),
