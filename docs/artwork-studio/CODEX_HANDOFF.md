@@ -76,3 +76,6 @@ Import existing Character Bible Markdown, CSV face choices, JSON, PNG and ZIP; d
 
 ## Build order and tests
 Phase 1 persistent dashboard, import, versions, comments, approval, Success, backup. Phase 2 secure API/queue/cost. Phase 3 crop/alignment/export. Future animation from approved sprites. Inspect existing architecture and deployment before selecting stack. Test import sheet, extract six, comment, mock revise, new image in place, compare/rollback, approve, Success, refresh, export and restore. Report branch, commits, tests, setup and limitations. Do not claim real paid generation or missing approved media. No automatic spending.
+
+## Required height calibration addendum
+Implement [STYLE_BIBLE_HEIGHT.md](STYLE_BIBLE_HEIGHT.md) and import [HEIGHT_REGISTER.csv](HEIGHT_REGISTER.csv). Use [HEIGHT_PREVIEW.html](HEIGHT_PREVIEW.html) as the common-baseline layout reference. Do not normalize by whole-image bounds.
