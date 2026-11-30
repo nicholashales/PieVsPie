@@ -17,7 +17,7 @@ export const qualifyingCandidates = [
   { id: 40, name: 'Taylor Sift' },
   { id: 41, name: 'Geri Bakewell' },
   { id: 42, name: 'Catherine Tart' },
-  { id: 43, name: 'Bake-oncé' },
+  { id: 43, name: 'Pieyoncé' },
   { id: 44, name: 'Ryehanna' },
   { id: 45, name: 'Ariana Gran-dough' },
   { id: 46, name: 'Phoebe Waller-Brioche' },
