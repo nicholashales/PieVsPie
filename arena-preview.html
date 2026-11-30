@@ -463,7 +463,9 @@
           body.qualifying:has(.vote-dock) { align-content: start; }
           .qualifying .radio-option { scroll-margin-bottom: 120px; }
           .qualifying .ring { position: sticky; top: 0; z-index: 2; background: #1a1e33; border-radius: 8px; }
-          .qualifying #arenaCanvas { max-height: 32dvh; }
+          .qualifying .ring { width: calc(100% + 20px); max-width: none; overflow: hidden; border-radius: 0; }
+          .qualifying #arenaCanvas { display: block; width: 100%; height: auto; max-height: none; max-width: min(100%, 59.5dvh); aspect-ratio: 957 / 740; }
+          body.qualifying { padding-top: 6px; row-gap: 5px; }
         }
         @media (min-width:800px) {
           .qualifying .vote-dock { position: relative; left: auto; bottom: auto; transform: none; grid-column: 2; grid-row: 4 / 6; width: 100%; border: 1px solid #f4e4c144; border-radius: 10px; box-shadow: none; padding: 8px; }
