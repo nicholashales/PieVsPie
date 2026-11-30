@@ -23,7 +23,7 @@ const prefix = isQualifying ? 'pvp-qualifying-vote:' : 'pvp-judge-event:';
 const endpoint = isQualifying ? '/api/qualifying' : '/api/battle';
 const nextPair = byId('nextPair');
 let round = null;
-let dock, dockConfirm, dockNext, dockComment, dockHint, notesPanel;
+let dock, dockConfirm, dockNext, dockHint, notesPanel;
 let celebrationTimer;
 let currentVoteId = null;
 function celebrateVote(operation) {
@@ -482,7 +482,7 @@ function updateVoteDock() {
   dockConfirm.textContent = selected ? 'Confirm ' + corners.find(c => c.value === selected.value).select.value + ' victory' : 'Confirm vote';
   dockNext.hidden = nextPair.hidden;
   dockNext.textContent = nextPair.textContent;
-  dockComment.hidden = !ready || !selected;
+  notesPanel.hidden = !ready || !selected;
   dockHint.hidden = ready ? !!selected : !nextPair.hidden;
   dockHint.textContent = ready ? 'Tap either fighter to preview the result' : 'Drawing a pair…';
 }
@@ -495,17 +495,11 @@ function initialiseVoteDock() {
   dockConfirm.className = 'dock-confirm';
   dockNext = button('Next battle', () => nextPair.click());
   dockNext.className = 'dock-next';
-  dockComment = button('Add a comment', () => {
-    notesPanel.hidden = !notesPanel.hidden;
-    dockComment.textContent = notesPanel.hidden ? 'Add a comment' : 'Hide comment';
-    if (!notesPanel.hidden) notes.focus({preventScroll:true});
-  });
-  dockComment.className = 'dock-comment';
   notesPanel = document.createElement('div');
   notesPanel.className = 'dock-notes';
   notesPanel.hidden = true;
   notesPanel.append(notes.closest('.tasting-notes'));
-  dock.append(notesPanel,dockHint,dockConfirm,dockNext,dockComment);
+  dock.append(notesPanel,dockHint,dockConfirm,dockNext);
   document.body.append(dock);
   // Keep the textarea associated with the original form after relocating it.
   notes.setAttribute('form','judgeForm');
@@ -539,7 +533,7 @@ async function loadQualifyingPair() {
   nextPair.hidden = true;
   byId('judgeControls').disabled = true;
   byId('battleStatus').textContent = 'Drawing a pair…';
-  if (notesPanel) { notesPanel.hidden = true; dockComment.textContent = 'Add a comment'; }
+  if (notesPanel) notesPanel.hidden = true;
   updateVoteDock();
   try {
     const response = await fetch(endpoint, {signal: AbortSignal.timeout(10000)});
