@@ -44,19 +44,30 @@ let flushing = false;
 let retryTimer;
 let delay = 1000;
 
+const mobileArena = window.matchMedia('(max-width: 799px)');
 function draw() {
+  const mobile = isQualifying && mobileArena.matches;
+  // Taller mobile composition keeps even the raised victory props inside the canvas.
+  const targetHeight = isQualifying ? (mobile ? 740 : 620) : 800;
+  if (canvas.height !== targetHeight) canvas.height = targetHeight;
   context.clearRect(0, 0, canvas.width, canvas.height);
-  if (arena.complete && arena.naturalWidth) context.drawImage(arena, 0, canvas.height - 542, canvas.width, 542);
+  const ringScale = mobile ? 1.15 : 1;
+  const ringWidth = canvas.width * ringScale;
+  const ringHeight = 542 * ringScale;
+  const footY = mobile ? 535 : canvas.height - 542 + 235;
+  const ringTop = mobile ? footY - 235 * ringScale : canvas.height - 542;
+  if (arena.complete && arena.naturalWidth) context.drawImage(arena, (canvas.width - ringWidth) / 2, ringTop, ringWidth, ringHeight);
   for (const corner of corners) {
     if (!corner.image?.naturalWidth) continue;
-    const width = canvas.width * .4;
+    const bespoke = isQualifying && qualifyingArt[corner.value];
+    const width = canvas.width * (mobile && bespoke ? .55 : .4);
     const height = width * corner.image.naturalHeight / corner.image.naturalWidth;
-    const top = isQualifying && qualifyingArt[corner.value]
-      ? canvas.height - 542 + 235 - height * (900 / 1024)
-      : canvas.height * corner.y - height / 2;
-    context.drawImage(corner.image, canvas.width * corner.x - width / 2, top, width, height);
+    const top = bespoke ? footY - height * (900 / 1024) : canvas.height * corner.y - height / 2;
+    const x = mobile ? (corner.value === 'red' ? .28 : .72) : corner.x;
+    context.drawImage(corner.image, canvas.width * x - width / 2, top, width, height);
   }
 }
+mobileArena.addEventListener('change', draw);
 
 // Retain decoded sprites for the current pairing so selecting a winner never
 // needs to start a new network request for the victory or defeat pose.
