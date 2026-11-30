@@ -306,6 +306,60 @@
         .battle-action { font: bold 1rem Arial, sans-serif; margin: .2em .4em .2em 0; padding: .5em; }
         .form-status { min-height: 1.45em; }
         [hidden] { display: none !important; }
+
+        /* Qualifying: compact arcade layout, with the vote alongside the ring on desktop. */
+        body.qualifying { padding: 16px; gap: 12px; }
+        .qualifying h1 { font-size: clamp(2rem, 4vw, 3.2rem); margin: 0; letter-spacing: 5px; }
+        .qualifying .arena-links { margin: 0; }
+        .qualifying .fight-card { max-width: 760px; margin: 0; padding: 10px 16px; border-width: 3px; }
+        .qualifying #qualifyingHeading { font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; }
+        .qualifying #battleStatus { font-size: .9rem; margin: 3px 0 8px; }
+        .qualifying .fighter-selection { flex-direction: row; align-items: center; gap: 8px; }
+        .qualifying .fighter-selection .fighter { min-width: 0; max-width: none !important; width: 0 !important; align-self: center !important; }
+        .qualifying .fighter select { width: 100%; min-width: 0; max-width: 100%; padding: 6px; font-size: .9rem; }
+        .qualifying .fighter label { font-size: .75rem; }
+        .qualifying .vs-text { font-size: 1.15rem; }
+        .qualifying .ring { margin: 0; max-width: 760px; align-items: center; }
+        .qualifying #arenaCanvas { box-shadow: none; width: auto; height: auto; }
+        .qualifying .results-section { margin: 0; padding: 16px; border-width: 3px; }
+        .qualifying .winner-selection { margin-bottom: 12px; }
+        .qualifying .winner-selection h3, .qualifying .tasting-notes h3 { font-size: 1rem; margin-bottom: 8px; }
+        .qualifying .radio-group { flex-direction: column; gap: 8px; }
+        .qualifying .radio-option { padding: 10px; border: 2px solid #bba88b; border-radius: 8px; background: #fffaf0; font-size: 1rem; overflow-wrap: anywhere; }
+        .qualifying .radio-option:has(input:checked) { border-color: #dc143c; background: #ffe8df; }
+        .qualifying .radio-option:focus-within { outline: 2px solid #1a1a2e; outline-offset: 2px; }
+        .qualifying .radio-option input { flex-shrink: 0; accent-color: #a00000; }
+        .qualifying .tasting-notes { margin-top: 12px; }
+        .qualifying .tasting-notes textarea { min-height: 64px; height: 76px; padding: 8px; }
+        .qualifying .submit-btn { margin-top: 12px; padding: 12px; font-size: 1.1rem; }
+        .qualifying .form-status { margin-top: 8px; font-size: .85rem; }
+        .qualifying #nextPair { width: 100%; margin: 8px 0 0; padding: 12px; border: 0; border-radius: 8px; background: #1a1a2e; color: #f4e4c1; cursor: pointer; }
+        @media (min-width: 800px) {
+            body.qualifying {
+                display: grid;
+                grid-template-columns: minmax(0, 760px) minmax(290px, 360px);
+                grid-template-rows: auto auto auto;
+                justify-content: center;
+                align-content: center;
+                align-items: center;
+                column-gap: 24px;
+                row-gap: 12px;
+            }
+            .qualifying h1 { grid-column: 1; grid-row: 1; text-align: center; }
+            .qualifying .arena-links { grid-column: 2; grid-row: 1; justify-self: end; }
+            .qualifying .fight-card { grid-column: 1; grid-row: 2; }
+            .qualifying .ring { grid-column: 1; grid-row: 3; }
+            .qualifying #arenaCanvas { max-height: max(240px, calc(100dvh - 190px)); }
+            .qualifying #judgeForm { grid-column: 2; grid-row: 2 / 4; }
+            .qualifying #voteHistory { grid-column: 1 / -1; max-width: none; }
+        }
+        @media (max-width: 799px) {
+            body.qualifying { justify-content: flex-start; padding: 10px; gap: 8px; }
+            .qualifying .fight-card { padding: 8px 10px; }
+            .qualifying .results-section { max-width: 760px; padding: 12px; }
+            .qualifying .radio-group { flex-direction: row; }
+            .qualifying .radio-option { flex: 1; min-width: 0; padding: 8px; font-size: .9rem; }
+        }
     </style>
 </head>
 <body>
