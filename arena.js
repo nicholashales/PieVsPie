@@ -15,11 +15,25 @@ arena.onload = draw;
 arena.src = '/images/other/original/Arena.png';
 
 const isQualifying = location.pathname === '/qualifying/';
-if (isQualifying) document.body.classList.add('qualifying');
+if (isQualifying) {
+  document.body.classList.add('qualifying');
+  canvas.height = 620;
+}
 const prefix = isQualifying ? 'pvp-qualifying-vote:' : 'pvp-judge-event:';
 const endpoint = isQualifying ? '/api/qualifying' : '/api/battle';
 const nextPair = byId('nextPair');
 let round = null;
+let celebrationTimer;
+let currentVoteId = null;
+function celebrateVote(operation) {
+  const overlay = byId('voteCelebration');
+  byId('celebrationWinner').textContent = operation.label + ' gets your vote!';
+  clearTimeout(celebrationTimer);
+  overlay.hidden = true;
+  void overlay.offsetWidth;
+  overlay.hidden = false;
+  celebrationTimer = setTimeout(() => { overlay.hidden = true; }, 1650);
+}
 let qualifyingArt = {};
 let battle = null;
 let editing = null;
@@ -292,7 +306,7 @@ function entries() {
 }
 
 function renderQueue(pending = entries()) {
-  if (isQualifying) byId('voteHistory').hidden = !pending.length;
+  if (isQualifying) byId('voteHistory').hidden = !pending.some(entry => entry.rejected) && !byId('voteStatus').textContent.startsWith('Pending votes');
   byId('outbox').replaceChildren(...pending.map(({key, operation, rejected}) => {
     const row = document.createElement('li');
     const text = document.createElement('p');
@@ -369,7 +383,9 @@ async function flush() {
         if (response.ok && data.success === true && data.operationId === operation.operationId) {
           localStorage.removeItem(key);
           refreshed.add(operation.code);
-          byId('voteStatus').textContent = 'Vote confirmed. Receipt: ' + operation.operationId;
+          if (isQualifying) {
+            if (operation.operationId === currentVoteId) celebrateVote(operation);
+          } else byId('voteStatus').textContent = 'Vote confirmed. Receipt: ' + operation.operationId;
         } else if ([400, 403, 404, 409, 413, 415].includes(response.status)) {
           if (localStorage.getItem(key)) {
             localStorage.setItem(key, JSON.stringify({operation, rejected: data.error || 'Request rejected'}));
@@ -388,11 +404,18 @@ async function flush() {
     const remaining = entries();
     renderQueue(remaining);
     if (remaining.some(entry => !entry.rejected)) {
-      if (retry) byId('voteStatus').textContent = 'Pending votes are saved on this device. Retrying automatically.';
+      if (retry) {
+        byId('voteStatus').textContent = 'Pending votes are saved on this device. Retrying automatically.';
+        if (isQualifying) byId('voteHistory').hidden = false;
+      }
       retryTimer = setTimeout(flush, retry ? delay : 0);
       delay = retry ? Math.min(delay * 2, 30000) : 1000;
     } else {
       delay = 1000;
+      if (isQualifying && !remaining.length && byId('voteStatus').textContent.startsWith('Pending votes')) {
+        byId('voteStatus').textContent = '';
+        byId('voteHistory').hidden = true;
+      }
     }
   } catch {
     byId('voteStatus').textContent = 'Unable to read browser storage.';
@@ -438,6 +461,8 @@ window.addEventListener('storage', event => {
 document.addEventListener('visibilitychange', () => {if (!document.hidden) void flush();});
 async function loadQualifyingPair() {
   round = null;
+  currentVoteId = null;
+  byId('voteCelebration').hidden = true;
   nextPair.hidden = true;
   byId('judgeControls').disabled = true;
   byId('battleStatus').textContent = 'Drawing a pair…';
@@ -468,9 +493,10 @@ function submitQualifying(winner) {
     byId('voteStatus').textContent = 'Browser storage is unavailable. The vote could not be queued.';
     return;
   }
+  currentVoteId = operation.operationId;
   round = null;
   byId('judgeControls').disabled = true;
-  byId('voteStatus').textContent = 'Saved on this device. Awaiting confirmation.';
+  if (!byId('voteStatus').textContent.startsWith('Pending votes') && !byId('voteStatus').textContent.includes('review')) byId('voteStatus').textContent = '';
   nextPair.textContent = 'Next pair';
   nextPair.hidden = false;
   renderQueue();
