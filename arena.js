@@ -23,6 +23,7 @@ const prefix = isQualifying ? 'pvp-qualifying-vote:' : 'pvp-judge-event:';
 const endpoint = isQualifying ? '/api/qualifying' : '/api/battle';
 const nextPair = byId('nextPair');
 let round = null;
+let dock, dockConfirm, dockNext, dockComment, dockHint, notesPanel;
 let celebrationTimer;
 let currentVoteId = null;
 function celebrateVote(operation) {
@@ -104,6 +105,7 @@ function setArtwork() {
     corner.image = entry.ready ? entry.image : neutral.ready ? neutral.image : null;
   }
   draw();
+  if (isQualifying) updateVoteDock();
 }
 function preloadPair() {
   for (const corner of corners) {
@@ -459,6 +461,66 @@ window.addEventListener('storage', event => {
   }
 });
 document.addEventListener('visibilitychange', () => {if (!document.hidden) void flush();});
+
+function updateVoteDock() {
+  if (!dock) return;
+  const selected = radios.find(radio => radio.checked);
+  const ready = !!round && !byId('judgeControls').disabled;
+  dock.dataset.corner = selected?.value || '';
+  dockConfirm.hidden = !ready || !selected;
+  dockConfirm.textContent = selected ? 'Confirm ' + corners.find(c => c.value === selected.value).select.value + ' victory' : 'Confirm vote';
+  dockNext.hidden = nextPair.hidden;
+  dockNext.textContent = nextPair.textContent;
+  dockComment.hidden = !ready || !selected;
+  dockHint.hidden = ready ? !!selected : !nextPair.hidden;
+  dockHint.textContent = ready ? 'Tap either fighter to preview the result' : 'Drawing a pair…';
+}
+function initialiseVoteDock() {
+  dock = document.createElement('div');
+  dock.className = 'vote-dock';
+  dockHint = document.createElement('span');
+  dockHint.className = 'dock-hint';
+  dockConfirm = button('Confirm vote', () => byId('judgeForm').requestSubmit(byId('submitBtn')));
+  dockConfirm.className = 'dock-confirm';
+  dockNext = button('Next battle', () => nextPair.click());
+  dockNext.className = 'dock-next';
+  dockComment = button('Add a comment', () => {
+    notesPanel.hidden = !notesPanel.hidden;
+    dockComment.textContent = notesPanel.hidden ? 'Add a comment' : 'Hide comment';
+    if (!notesPanel.hidden) notes.focus({preventScroll:true});
+  });
+  dockComment.className = 'dock-comment';
+  notesPanel = document.createElement('div');
+  notesPanel.className = 'dock-notes';
+  notesPanel.hidden = true;
+  notesPanel.append(notes.closest('.tasting-notes'));
+  dock.append(notesPanel,dockHint,dockConfirm,dockNext,dockComment);
+  document.body.append(dock);
+  // Keep the textarea associated with the original form after relocating it.
+  notes.setAttribute('form','judgeForm');
+  // Prevent native label activation from scrolling the focused radio into view.
+  for (const radio of radios) {
+    radio.closest('label').addEventListener('click', event => {
+      if (radio.disabled || byId('judgeControls').disabled) return;
+      event.preventDefault();
+      radio.checked = true;
+      radio.focus({preventScroll:true});
+      setArtwork();
+    });
+  }
+  canvas.addEventListener('click', event => {
+    if (!round || byId('judgeControls').disabled) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    if (y < .02 || y > .88 || x < .1 || x > .9) return;
+    const radio = radios.find(r => r.value === (x < .5 ? 'red' : 'white'));
+    radio.checked = true;
+    setArtwork();
+  });
+  updateVoteDock();
+}
+
 async function loadQualifyingPair() {
   round = null;
   currentVoteId = null;
@@ -466,6 +528,8 @@ async function loadQualifyingPair() {
   nextPair.hidden = true;
   byId('judgeControls').disabled = true;
   byId('battleStatus').textContent = 'Drawing a pair…';
+  if (notesPanel) { notesPanel.hidden = true; dockComment.textContent = 'Add a comment'; }
+  updateVoteDock();
   try {
     const response = await fetch(endpoint, {signal: AbortSignal.timeout(10000)});
     const data = await response.json();
@@ -477,10 +541,12 @@ async function loadQualifyingPair() {
     setPair(round, false);
     byId('battleStatus').textContent = 'Choose the character you’d like to see make the cut.';
     byId('judgeControls').disabled = false;
+    updateVoteDock();
   } catch (error) {
     byId('battleStatus').textContent = error.message || 'Could not draw a pair.';
     nextPair.textContent = 'Try again';
     nextPair.hidden = false;
+    updateVoteDock();
   }
 }
 
@@ -497,8 +563,10 @@ function submitQualifying(winner) {
   round = null;
   byId('judgeControls').disabled = true;
   if (!byId('voteStatus').textContent.startsWith('Pending votes') && !byId('voteStatus').textContent.includes('review')) byId('voteStatus').textContent = '';
-  nextPair.textContent = 'Next pair';
+  nextPair.textContent = 'Next battle';
   nextPair.hidden = false;
+  if (notesPanel) notesPanel.hidden = true;
+  updateVoteDock();
   renderQueue();
   void flush();
 }
@@ -511,6 +579,7 @@ if (isQualifying) {
   notes.placeholder = 'What made you choose this character? (optional)';
   notes.previousElementSibling.querySelector('label').textContent = 'NOTES (OPTIONAL)';
   nextPair.onclick = loadQualifyingPair;
+  initialiseVoteDock();
   void loadQualifyingPair();
 } else {
   byId('loadBattle').hidden = false;
