@@ -445,6 +445,30 @@
         .vote-celebration-message span { font: 14px Arial,sans-serif; }
         @keyframes vote-celebrate { 0% { opacity:0; transform:scale(.55); } 20% { opacity:1; transform:scale(1.06); } 32%,78% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(.98); } }
         @media (prefers-reduced-motion:reduce) { .vote-celebration-message { animation: none; } }
+
+        /* Two-step voting: keep the arena in view and make confirmation reachable. */
+        .qualifying:has(.vote-dock) #submitBtn, .qualifying:has(.vote-dock) #nextPair { display: none !important; }
+        .qualifying .vote-dock { position: fixed; z-index: 15; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 520px); display: grid; gap: 6px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom,0px)); background: #1a2033f5; border: 1px solid #f4e4c144; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: 0 -4px 24px #0005; color: #f4e4c1; text-align: center; font: 14px/1.25 Arial,sans-serif; }
+        .qualifying .dock-confirm, .qualifying .dock-next { border: 0; border-radius: 8px; min-height: 46px; padding: 10px 14px; color: #1a2033; background: #f4e4c1; font: 900 15px/1.25 Arial,sans-serif; cursor: pointer; }
+        .qualifying .vote-dock[data-corner=red] .dock-confirm { color: white; background: #bb203e; }
+        .qualifying .vote-dock[data-corner=white] .dock-confirm { color: #1a2033; background: #f4e4c1; }
+        .qualifying .dock-comment { color: #f4e4c1; background: transparent; border: 0; text-decoration: underline; font: 13px Arial,sans-serif; min-height: 26px; cursor: pointer; }
+        .qualifying .dock-hint { padding: 5px; }
+        .qualifying .dock-notes { text-align: left; }
+        .qualifying .dock-notes textarea { height: 65px; font-size: 16px; }
+        .qualifying #arenaCanvas { cursor: pointer; touch-action: manipulation; }
+        .qualifying .radio-option { touch-action: manipulation; }
+        body.qualifying:has(.vote-dock) { padding-bottom: calc(120px + env(safe-area-inset-bottom,0px)); }
+        @media (max-width:799px) {
+          body.qualifying:has(.vote-dock) { align-content: start; }
+          .qualifying .radio-option { scroll-margin-bottom: 120px; }
+          .qualifying .ring { position: sticky; top: 0; z-index: 2; background: #1a1e33; border-radius: 8px; }
+          .qualifying #arenaCanvas { max-height: 32dvh; }
+        }
+        @media (min-width:800px) {
+          .qualifying .vote-dock { position: relative; left: auto; bottom: auto; transform: none; grid-column: 2; grid-row: 4 / 6; width: 100%; border: 1px solid #f4e4c144; border-radius: 10px; box-shadow: none; padding: 8px; }
+          body.qualifying:has(.vote-dock) { padding-bottom: 16px; }
+        }
     </style>
 </head>
 <body>
