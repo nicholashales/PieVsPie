@@ -25,7 +25,7 @@ export async function availableCandidates(request, env) {
   if (!response.ok) throw new Error('Qualifying artwork manifest unavailable');
   const entries = await response.json();
   if (!Array.isArray(entries)) throw new Error('Invalid qualifying artwork manifest');
-  return entries.filter(fighter => byId.has(fighter.id));
+  return entries.filter(fighter => fighter.bespoke === true && byId.has(fighter.id));
 }
 
 async function newRound(key, fighters) {
@@ -100,7 +100,7 @@ export async function qualifyingStandings(db, candidates) {
   `).all();
   const byFighter = new Map(results.map(row => [row.fighter_id, row]));
   const active = new Set(candidates.map(candidate => candidate.id));
-  const rows = Array.from(byId, ([id, name]) => {
+  const rows = Array.from(byId).filter(([id]) => active.has(id)).map(([id, name]) => {
     const {votes, wins} = byFighter.get(id) ?? {votes: 0, wins: 0};
     return {id, name, drawable: active.has(id) ? 'yes' : 'no', votes, wins, losses: votes - wins, winPct: votes ? 100 * wins / votes : null};
   });
