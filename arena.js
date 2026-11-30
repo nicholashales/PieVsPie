@@ -98,6 +98,80 @@ function preloadPair() {
   }
 }
 
+// Fictional trading-card ratings; heights are studio design estimates, not measured human heights.
+// Portrait framing uses the neutral sprite's calibrated head landmarks.
+const fighterCardData = new Map([[1,173,557,417,238,465,412,238,88,62,81,95,68,"Star Baker"],[2,165,531,449,257,493,443,243,91,66,77,65,79,"Extermibake"],[3,152,496,464,257,508,455,257,94,68,82,88,93,"Quite Intoxicating"],[4,177,526,367,173,510,370,180,95,91,72,63,85,"Protocol Pastry"],[5,173,549,388,187,499,387,187,93,79,70,82,86,"Royal Whisk"],[6,165,539,407,228,486,396,228,92,75,74,85,90,"The Strictly Crumble"],[7,167,525,395,167,476,392,159,85,76,84,55,82,"Rain of Raisins"],[8,160,513,427,175,454,444,175,91,62,76,80,85,"Son of a Baker Man"],[9,183,537,358,199,526,338,199,98,90,88,74,65,"Everlong Crust"],[10,191,550,261,185,505,332,202,94,85,91,79,92,"Choux Is Who"],[11,203,517,424,216,494,378,216,99,98,95,77,64,"The Taskmaster Bake"],[12,178,555,380,210,481,387,228,96,83,80,91,85,"Royal Icing"],[13,165,547,414,185,494,420,200,90,94,87,66,99,"The Ultra Bake"],[14,193,546,318,191,504,308,191,72,92,96,53,87,"The Mince Sweep"],[15,188,548,376,274,450,372,265,89,94,95,64,63,"The Lunchbox Dash"],[16,190,596,370,276,473,383,301,98,91,94,78,85,"Use the Fork"],[17,165,510,398,155,518,404,166,94,77,88,68,53,"Wrecking Bowl"],[18,178,533,401,247,508,392,233,96,99,98,45,62,"The Uppercrust"],[19,189,550,353,236,512,361,251,92,78,99,82,48,"100 Pies in 24 Hours"],[21,173,554,375,168,485,366,147,91,92,88,69,89,"The Marathon Mince"],[25,109,506,597,157,486,596,157,99,96,70,89,95,"Beep, Boop, Bake"],[26,173,542,396,209,514,403,209,98,97,93,71,99,"The Pain Crust"],[27,195,539,330,228,501,331,228,96,80,76,90,98,"Quite Incredible Filling"],[28,170,549,392,175,498,386,163,98,85,91,86,88,"The Golden Raisin"],[29,183,526,346,178,515,350,184,88,91,92,62,77,"The Walker Bake"],[30,182,551,373,231,521,384,231,98,78,75,47,94,"Raisin a Complaint"],[31,180,568,377,214,496,395,200,92,91,94,71,91,"The Fastest Flake"],[32,175,556,383,167,521,388,160,92,88,95,70,84,"Pole Patisserie"],[33,185,545,337,165,494,356,172,96,73,85,94,82,"Can't Get You Out of My Tin"],[34,173,520,365,144,526,347,144,96,79,89,87,82,"New Bakes"],[35,178,514,385,230,551,378,230,95,82,87,94,85,"The Naked Baker"],[36,165,565,409,176,495,404,170,98,78,92,82,90,"24 Carat Crust"],[37,183,548,388,258,500,393,275,98,84,83,65,99,"The Crumb Is Afoot"],[39,175,527,405,238,477,408,238,96,77,95,89,77,"Rolling in the Dough"],[40,178,560,403,255,479,366,273,99,81,91,84,88,"Shake It Off the Sieve"],[41,155,577,379,176,480,379,182,93,74,85,96,78,"Spice Up Your Pie"],[42,170,534,389,168,490,384,159,96,76,88,76,84,"Am I Bovvered?"],[43,169,583,400,186,479,407,186,97,86,96,86,91,"Single Fillings"],[44,173,538,370,156,471,369,151,95,81,91,78,90,"Crumbrella"],[45,170,517,386,165,521,382,165,96,70,90,80,87,"Thank U, Next Pie"],[46,195,536,319,207,510,307,207,98,76,85,52,94,"Fleabake"],[47,180,526,355,173,504,366,173,98,78,84,74,88,"The Soup-er Sponge"],[49,180,556,352,166,499,341,148,99,80,90,98,81,"Nine to Pie"],[50,186,545,374,261,532,372,252,98,92,95,66,98,"Licence to Fill"]].map(row => [row[0],row]));
+const statNames = ['Pun quality','Crust strength','Filling power','Festive spirit','Crumb control'];
+function initialiseFighterCards() {
+  for (const corner of corners) {
+    const input = radios.find(radio => radio.value === corner.value);
+    const card = input.closest('label');
+    const kicker = document.createElement('span');
+    kicker.className = 'corner-kicker';
+    kicker.textContent = corner.value + ' corner';
+    const portrait = document.createElement('span');
+    portrait.className = 'fighter-portrait';
+    const img = document.createElement('img');
+    img.alt = '';
+    portrait.append(img);
+    const stats = document.createElement('span');
+    stats.className = 'fighter-stats';
+    const move = document.createElement('span');
+    move.className = 'special-move';
+    const choose = document.createElement('span');
+    choose.className = 'choose-corner';
+    choose.append(input, document.createTextNode(' CHOOSE WINNER'));
+    card.replaceChildren(kicker,corner.label,portrait,stats,move,choose);
+    corner.card = {img,stats,move,kicker};
+  }
+}
+function updateFighterCards() {
+  if (!isQualifying) return;
+  for (const corner of corners) {
+    if (!corner.card) continue;
+    const {img,stats,move,kicker} = corner.card;
+    const id = qualifyingArt[corner.value];
+    const row = fighterCardData.get(id);
+    if (corner.card.id === id) continue;
+    corner.card.id = id;
+    kicker.textContent = corner.value + ' corner' + (id ? ' · #' + id : '');
+    stats.replaceChildren();
+    move.replaceChildren();
+    if (!row) { img.removeAttribute('src'); continue; }
+    const offset = corner.value === 'red' ? 2 : 5;
+    const [x,y,h] = row.slice(offset,offset+3);
+    img.style.width = (1024 / (h*1.8)*100) + '%';
+    img.style.transform = 'translate(' + (-x/1024*100) + '%, ' + (-y/1024*100) + '%)';
+    img.src = spriteURL(corner,1);
+    function line(label,value) {
+      const span = document.createElement('span');
+      span.className = 'stat-line';
+      const name = document.createElement('span');
+      name.textContent = label;
+      const score = document.createElement('b');
+      score.textContent = value;
+      span.append(name,score);
+      stats.append(span);
+    }
+    line('Height',row[1]+' cm');
+    statNames.forEach((name,i) => {
+      const score = row[8+i];
+      line(name,score);
+      const track = document.createElement('span');
+      track.className = 'stat-track';
+      const bar = document.createElement('i');
+      bar.style.width = score + '%';
+      track.append(bar);
+      stats.append(track);
+    });
+    const heading = document.createElement('small');
+    heading.textContent = 'SPECIAL MOVE';
+    const title = document.createElement('b');
+    title.textContent = row[13];
+    move.append(heading,title);
+  }
+}
+
 function setPair(pair, practiceSetup) {
   poseCache.clear();
   corners.forEach((corner, index) => {
@@ -108,6 +182,7 @@ function setPair(pair, practiceSetup) {
   });
   setArtwork();
   preloadPair();
+  updateFighterCards();
 }
 
 function clearForm() {
@@ -403,6 +478,7 @@ function submitQualifying(winner) {
 }
 
 if (isQualifying) {
+  initialiseFighterCards();
   byId('qualifyingHeading').hidden = false;
   byId('votesHeading').textContent = 'Votes awaiting confirmation';
   byId('submitBtn').textContent = 'CAST VOTE 🥊';
