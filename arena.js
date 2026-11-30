@@ -15,6 +15,7 @@ arena.onload = draw;
 arena.src = '/images/other/original/Arena.png';
 
 const isQualifying = location.pathname === '/qualifying/';
+if (isQualifying) document.body.classList.add('qualifying');
 const prefix = isQualifying ? 'pvp-qualifying-vote:' : 'pvp-judge-event:';
 const endpoint = isQualifying ? '/api/qualifying' : '/api/battle';
 const nextPair = byId('nextPair');
@@ -35,40 +36,70 @@ function draw() {
     if (!corner.image?.naturalWidth) continue;
     const width = canvas.width * .4;
     const height = width * corner.image.naturalHeight / corner.image.naturalWidth;
-    context.drawImage(corner.image, canvas.width * corner.x - width / 2, canvas.height * corner.y - height / 2, width, height);
+    const top = isQualifying && qualifyingArt[corner.value]
+      ? canvas.height - 542 + 235 - height * (900 / 1024)
+      : canvas.height * corner.y - height / 2;
+    context.drawImage(corner.image, canvas.width * corner.x - width / 2, top, width, height);
   }
 }
 
+// Retain decoded sprites for the current pairing so selecting a winner never
+// needs to start a new network request for the victory or defeat pose.
+const poseCache = new Map();
+function spriteURL(corner, number) {
+  const id = qualifyingArt[corner.value];
+  const filename = encodeURIComponent(corner.select.value.replaceAll(' ', '-'));
+  return id
+    ? '/images/qualifying/' + id + '-' + corner.value + '-' + ['neutral', 'win', 'lose'][number - 1] + '.png'
+    : '/images/fighters/800h/' + filename + '-' + number + '.png';
+}
+function getSprite(url, priority = 'auto') {
+  if (poseCache.has(url)) return poseCache.get(url);
+  const image = new Image();
+  image.fetchPriority = priority;
+  const entry = {image, ready: false, failed: false};
+  poseCache.set(url, entry);
+  image.onload = async () => {
+    try { await image.decode(); } catch {}
+    entry.ready = true;
+    if (corners.some(corner => corner.requestedSprite === url)) setArtwork();
+  };
+  image.onerror = () => {
+    entry.failed = true;
+    if (corners.some(corner => corner.requestedSprite === url)) setArtwork();
+  };
+  image.src = url;
+  return entry;
+}
 function setArtwork() {
   const selected = radios.find(radio => radio.checked)?.value;
   for (const corner of corners) {
     const name = corner.select.value;
     corner.label.textContent = name || (corner.value === 'red' ? 'Red corner' : 'White corner');
-    const pose = selected ? (selected === corner.value ? 2 : 3) : 1;
     if (!name) {
       corner.image = null;
+      corner.requestedSprite = null;
       continue;
     }
-    const filename = encodeURIComponent(name.replaceAll(' ', '-'));
-    const image = new Image();
-    corner.image = image;
-    const id = qualifyingArt[corner.value];
-    const sprite = number => id
-      ? '/images/qualifying/' + id + '-' + corner.value + '-' + ['neutral', 'win', 'lose'][number - 1] + '.png'
-      : '/images/fighters/800h/' + filename + '-' + number + '.png';
-    image.onload = draw;
-    image.onerror = () => {
-      if (pose !== 1 && corner.image === image) {
-        image.onerror = null;
-        image.src = sprite(1);
-      }
-    };
-    image.src = sprite(pose);
+    const pose = selected ? (selected === corner.value ? 2 : 3) : 1;
+    const url = spriteURL(corner, pose);
+    corner.requestedSprite = url;
+    const entry = getSprite(url, pose === 1 ? 'high' : 'auto');
+    const neutral = getSprite(spriteURL(corner, 1), 'high');
+    // Keep the neutral artwork visible until the selected pose is decoded.
+    corner.image = entry.ready ? entry.image : neutral.ready ? neutral.image : null;
   }
   draw();
 }
+function preloadPair() {
+  for (const corner of corners) {
+    if (!corner.select.value) continue;
+    for (const pose of [2, 3]) getSprite(spriteURL(corner, pose));
+  }
+}
 
 function setPair(pair, practiceSetup) {
+  poseCache.clear();
   corners.forEach((corner, index) => {
     const names = practiceSetup ? fighters.map(fighter => fighter.name) : pair ? [pair[corner.value]] : [''];
     corner.select.replaceChildren(...names.map(name => new Option(name || '—', name)));
@@ -76,6 +107,7 @@ function setPair(pair, practiceSetup) {
     corner.select.disabled = !practiceSetup;
   });
   setArtwork();
+  preloadPair();
 }
 
 function clearForm() {
