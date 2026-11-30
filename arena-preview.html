@@ -360,6 +360,74 @@
             .qualifying .radio-group { flex-direction: row; }
             .qualifying .radio-option { flex: 1; min-width: 0; padding: 8px; font-size: .9rem; }
         }
+
+        /* Fighter-card layout: the existing radio labels become the corner cards. */
+        .qualifying .fight-card { background: none; border: 0; box-shadow: none; color: #f4e4c1; text-align: center; padding: 0; max-width: none; }
+        .qualifying .fighter-selection { display: none; }
+        .qualifying #battleStatus { margin: 4px 0; }
+        .qualifying #judgeForm, .qualifying #judgeControls, .qualifying .winner-selection, .qualifying .radio-group { display: contents; }
+        .qualifying .winner-selection h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .qualifying .radio-option {
+          --corner: #de5262; --panel: #38232e;
+          color: #f4e4c1; background: linear-gradient(155deg, var(--panel), #202335);
+          border: 2px solid var(--corner); border-radius: 12px; display: flex; flex-direction: column;
+          align-items: stretch; gap: 7px; padding: 12px; min-width: 0; width: 100%; text-align: left;
+          box-shadow: 0 8px 22px #0004; font: 14px/1.25 Arial, sans-serif;
+        }
+        .qualifying .radio-option:has(input[value=white]) { --corner: #f0e7d5; --panel: #3a4050; }
+        .qualifying .radio-option:has(input:checked) { background: linear-gradient(155deg, var(--panel), #272b40); border-color: var(--corner); box-shadow: 0 0 0 3px var(--corner); }
+        .qualifying .radio-option:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+        .qualifying .corner-kicker { color: var(--corner); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+        .qualifying #redLabel, .qualifying #whiteLabel { font: 900 clamp(15px, 1.6vw, 22px)/1.1 'Arial Black', Arial, sans-serif; min-height: 2.2em; }
+        .qualifying .fighter-portrait { position: relative; aspect-ratio: 1.5; overflow: hidden; border-radius: 7px; background: radial-gradient(ellipse, #ffffff22, #0002); }
+        .qualifying .fighter-portrait img { position: absolute; left: 50%; top: 50%; max-width: none; height: auto; pointer-events: none; }
+        .qualifying .fighter-stats { display: grid; gap: 5px; font-size: 11px; }
+        .qualifying .stat-line { display: flex; justify-content: space-between; gap: 4px; }
+        .qualifying .stat-track { height: 4px; border-radius: 4px; background: #ffffff20; overflow: hidden; }
+        .qualifying .stat-track i { display: block; height: 100%; background: var(--corner); border-radius: inherit; }
+        .qualifying .special-move { border-top: 1px solid #ffffff30; padding-top: 6px; min-height: 3em; font-size: 12px; }
+        .qualifying .special-move small { display: block; color: var(--corner); font-size: 9px; letter-spacing: 1px; }
+        .qualifying .choose-corner { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 4px; border-radius: 7px; background: var(--corner); color: #171c30; font-weight: 900; font-size: 12px; }
+        .qualifying .choose-corner input { margin: 0; accent-color: #171c30; }
+        .qualifying .tasting-notes { margin: 0; width: 100%; color: #f4e4c1; }
+        .qualifying .tasting-notes h3 { color: #f4e4c1; font-size: .8rem; margin-bottom: 4px; }
+        .qualifying .tasting-notes textarea { min-height: 40px; height: 44px; border-width: 1px; font-size: .9rem; }
+        .qualifying #submitBtn { margin: 0; }
+        .qualifying #voteStatus { margin: 0; color: #f4e4c1; min-height: 0; }
+        .qualifying #nextPair { background: #f4e4c1; color: #171c30; margin: 0; }
+        .qualifying #judgeControls:disabled .radio-option { cursor: default; }
+        @media (min-width: 800px) {
+          body.qualifying { grid-template-columns: minmax(150px, 205px) minmax(0, 700px) minmax(150px, 205px); grid-template-rows: auto auto auto auto auto auto; column-gap: 14px; row-gap: 8px; align-content: start; align-items: center; }
+          .qualifying h1 { grid-column: 2; grid-row: 1; font-size: clamp(2rem, 3.4vw, 3rem); }
+          .qualifying .arena-links { grid-column: 3; grid-row: 1; font-size: .8rem; }
+          .qualifying .fight-card { grid-column: 1 / -1; grid-row: 2; }
+          .qualifying .ring { grid-column: 2; grid-row: 3; }
+          .qualifying #arenaCanvas { max-height: max(180px, calc(100dvh - 240px)); }
+          .qualifying .radio-option:has(input[value=red]) { grid-column: 1; grid-row: 3 / 6; align-self: center; }
+          .qualifying .radio-option:has(input[value=white]) { grid-column: 3; grid-row: 3 / 6; align-self: center; }
+          .qualifying .tasting-notes { grid-column: 2; grid-row: 4; }
+          .qualifying #submitBtn, .qualifying #nextPair { grid-column: 2; grid-row: 5; }
+          .qualifying #judgeControls:disabled #submitBtn { visibility: hidden; }
+          .qualifying #voteStatus { grid-column: 2; grid-row: 6; }
+          .qualifying #voteHistory { grid-column: 1 / -1; grid-row: 7; }
+        }
+        @media (max-width: 799px) {
+          body.qualifying { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; justify-content: center; }
+          .qualifying h1, .qualifying .arena-links, .qualifying .fight-card, .qualifying .ring, .qualifying .tasting-notes, .qualifying #submitBtn, .qualifying #nextPair, .qualifying #voteStatus, .qualifying #voteHistory { grid-column: 1 / -1; }
+          .qualifying h1, .qualifying .arena-links { text-align: center; justify-self: center; }
+          .qualifying .ring { justify-self: center; }
+          .qualifying .radio-option { padding: 9px; }
+          .qualifying #arenaCanvas { max-height: 35dvh; }
+          .qualifying #redLabel, .qualifying #whiteLabel { font-size: 15px; }
+          .qualifying .fighter-portrait { aspect-ratio: 1.8; }
+          .qualifying .fighter-stats { font-size: 10px; gap: 4px; }
+          .qualifying #judgeControls:disabled #submitBtn { display: none; }
+        }
+        @media (min-width:800px) and (max-height:700px) {
+          .qualifying .fighter-portrait { aspect-ratio: 2.1; }
+          .qualifying .radio-option { gap: 5px; padding: 9px; }
+          .qualifying .fighter-stats { gap: 3px; }
+        }
     </style>
 </head>
 <body>
