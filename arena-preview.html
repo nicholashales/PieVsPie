@@ -428,6 +428,23 @@
           .qualifying .radio-option { gap: 5px; padding: 9px; }
           .qualifying .fighter-stats { gap: 3px; }
         }
+
+        /* Remove unused sky above the ring and tighten the match composition. */
+        body.qualifying { gap: 6px; padding-top: 10px; }
+        .qualifying .ring { align-self: start; }
+        .qualifying #voteStatus:empty { display: none; }
+        .qualifying #voteStatus:not(:empty) { color: #ffe0a8; font: 14px/1.4 Arial,sans-serif; }
+        @media (min-width:800px) {
+          body.qualifying { row-gap: 8px; grid-template-rows: repeat(6, min-content); }
+          .qualifying .radio-option:has(input[value]) { align-self: start; }
+          .qualifying #arenaCanvas { max-height: max(180px, calc(100dvh - 220px)); }
+        }
+        .vote-celebration { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; pointer-events: none; }
+        .vote-celebration-message { display: grid; justify-items: center; gap: 6px; padding: 18px 36px; max-width: 90vw; text-align: center; color: #f4e4c1; background: #202638; border: 3px solid #e1b86b; border-radius: 14px; box-shadow: 0 8px 40px #0009; animation: vote-celebrate 1.65s both; }
+        .vote-celebration-message strong { font: 900 clamp(20px,4vw,34px)/1.1 'Arial Black',Arial,sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+        .vote-celebration-message span { font: 14px Arial,sans-serif; }
+        @keyframes vote-celebrate { 0% { opacity:0; transform:scale(.55); } 20% { opacity:1; transform:scale(1.06); } 32%,78% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(.98); } }
+        @media (prefers-reduced-motion:reduce) { .vote-celebration-message { animation: none; } }
     </style>
 </head>
 <body>
@@ -495,6 +512,7 @@
         <ul id="outbox" class="vote-list" aria-label="Votes awaiting confirmation"></ul>
     </section>
 
+    <div id="voteCelebration" class="vote-celebration" role="status" aria-live="polite" hidden><div class="vote-celebration-message"><strong>✓ Vote registered</strong><span id="celebrationWinner"></span></div></div>
     <script type="module" src="/arena/arena.js"></script>
 </body>
 </html>
