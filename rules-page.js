@@ -2,5 +2,5 @@ export const rulesPage = `<!doctype html><html lang="en"><meta charset="utf-8"><
 
 export const qualifyingRulesPage = rulesPage.slice(0, rulesPage.indexOf('<h2>')) +
   `<h2>QUALIFYING SESSION</h2><hr><p>Choose which character you would rather see in the competition. Every round draws two different contenders at random.</p>
-<p>Choose a winner and cast your vote. Then draw another pair to keep voting. Each round counts once towards the qualifying results.</p>
+<p>Optionally score either fighter from 0 to 100 for Pun quality, Style, Humour, Detail and Finishing Moves. Untouched sliders do not count as scores. Choose a winner and cast your vote. Then draw another pair to keep voting. Each round counts once towards the qualifying results.</p>
 <p><a href="/qualifying/">Back to qualifying</a></p></html>`;

@@ -41,6 +41,29 @@ async function newRound(key, fighters) {
     art: {red: fighters[red].bespoke ? fighters[red].id : null, white: fighters[white].bespoke ? fighters[white].id : null}});
 }
 
+export const ratingFields = ["pun_quality","style","humour","detail","finishing_moves"];
+export async function ensureRatings(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS qualifying_ratings (round_id TEXT NOT NULL, fighter_id INTEGER NOT NULL, pun_quality INTEGER CHECK (pun_quality IS NULL OR (typeof(pun_quality)='integer' AND pun_quality BETWEEN 0 AND 100)), style INTEGER CHECK (style IS NULL OR (typeof(style)='integer' AND style BETWEEN 0 AND 100)), humour INTEGER CHECK (humour IS NULL OR (typeof(humour)='integer' AND humour BETWEEN 0 AND 100)), detail INTEGER CHECK (detail IS NULL OR (typeof(detail)='integer' AND detail BETWEEN 0 AND 100)), finishing_moves INTEGER CHECK (finishing_moves IS NULL OR (typeof(finishing_moves)='integer' AND finishing_moves BETWEEN 0 AND 100)), PRIMARY KEY(round_id,fighter_id), FOREIGN KEY(round_id) REFERENCES qualifying_votes(round_id))").run();
+}
+function parseRatings(value) {
+  if (value === undefined) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 2) throw new Error('Invalid ratings');
+  return ['red','white'].map(corner => {
+    const scores = value[corner];
+    if (!scores || typeof scores !== 'object' || Array.isArray(scores) || Object.keys(scores).length !== ratingFields.length) throw new Error('Invalid ratings');
+    return ratingFields.map(field => {
+      const n = scores[field];
+      if (n !== null && (!Number.isInteger(n) || n < 0 || n > 100)) throw new Error('Invalid rating');
+      return n;
+    });
+  });
+}
+export async function fighterRatings(db) {
+  await ensureRatings(db);
+  const {results} = await db.prepare('SELECT fighter_id,' + ratingFields.map(f => 'ROUND(AVG('+f+'),2) AS '+f+',COUNT('+f+') AS '+f+'_count').join(',') + ' FROM qualifying_ratings GROUP BY fighter_id').all();
+  const indexed = new Map(results.map(row => [row.fighter_id,row]));
+  return [...byId].map(([id,name]) => ({id,name,...Object.fromEntries(ratingFields.flatMap(f => [[f,null],[f+'_count',0]])),...indexed.get(id)}));
+}
 async function recordVote(request, db, key) {
   if (!sameOrigin(request)) return json({error: 'Same-origin request required'}, 403);
   if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -66,12 +89,26 @@ async function recordVote(request, db, key) {
   const valid = await crypto.subtle.verify('HMAC', key, bytes, encoder.encode(token.slice(0, token.lastIndexOf('.'))));
   if (!valid) return json({error: 'Invalid qualifying round'}, 400);
   const winner = body.winner === 'red' ? red : white;
-  await db.prepare('INSERT INTO qualifying_votes(round_id,red_id,white_id,winner_id,notes) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING')
-    .bind(id, red, white, winner, body.notes).run();
+  let ratings;
+  try { ratings = parseRatings(body.ratings); } catch { return json({error: 'Invalid ratings: use whole numbers from 0 to 100 or null'},400); }
+  const insert = db.prepare('INSERT INTO qualifying_votes(round_id,red_id,white_id,winner_id,notes) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING').bind(id, red, white, winner, body.notes);
+  if (ratings) {
+    await ensureRatings(db);
+    // Atomic batch. Only a newly inserted vote may create ratings. Existing rounds are immutable.
+    const add = (fighter, values) => db.prepare('INSERT INTO qualifying_ratings(round_id,fighter_id,' + ratingFields.join(',') + ') SELECT ?,?,?,?,?,?,? WHERE changes() > 0 AND EXISTS (SELECT 1 FROM qualifying_votes WHERE round_id=? AND red_id=? AND white_id=? AND winner_id=? AND notes=?) ON CONFLICT DO NOTHING').bind(id,fighter,...values,id,red,white,winner,body.notes);
+    await db.batch([insert,add(red,ratings[0]),add(white,ratings[1])]);
+  } else await insert.run();
   const saved = await db.prepare('SELECT red_id,white_id,winner_id,notes FROM qualifying_votes WHERE round_id=?').bind(id).first();
   if (!saved) return json({error: 'Vote could not be confirmed'}, 503);
   if (saved.red_id !== red || saved.white_id !== white || saved.winner_id !== winner || saved.notes !== body.notes) {
     return json({error: 'A different vote was already saved for this round'}, 409);
+  }
+  if (ratings) {
+    const {results} = await db.prepare('SELECT fighter_id,'+ratingFields.join(',')+' FROM qualifying_ratings WHERE round_id=?').bind(id).all();
+    if (results.length !== 2 || [red,white].some((fighter,i) => {
+      const row = results.find(r => r.fighter_id === fighter);
+      return !row || ratingFields.some((f,j) => row[f] !== ratings[i][j]);
+    })) return json({error:'Different ratings already saved for this round'},409);
   }
   return json({success: true, operationId: id});
 }

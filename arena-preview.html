@@ -471,6 +471,23 @@
           .qualifying .vote-dock { position: relative; left: auto; bottom: auto; transform: none; grid-column: 2; grid-row: 4 / 6; width: 100%; border: 1px solid #f4e4c144; border-radius: 10px; box-shadow: none; padding: 8px; }
           body.qualifying:has(.vote-dock) { padding-bottom: 16px; }
         }
+        /* Qualifying-only judge ratings. Each range is independent of winner selection. */
+        .qualifying .fighter-rating-card { min-width:0; width:100%; align-self:start; }
+        .qualifying .fighter-rating-card[data-corner=red] { --rating:#de5262; }
+        .qualifying .fighter-rating-card[data-corner=white] { --rating:#f0e7d5; }
+        .qualifying .rating-panel { color:#f4e4c1; background:#25283b; border:1px solid var(--rating); border-radius:9px; margin-top:5px; padding:8px; display:grid; gap:5px; font:12px Arial,sans-serif; }
+        .qualifying .rating-line { display:grid; grid-template-columns:minmax(0,1fr) 28px; align-items:center; gap:0 6px; }
+        .qualifying .rating-line label { grid-column:1/-1; color:#f4e4c1; text-align:left; font-size:12px; }
+        .qualifying .rating-line input { width:100%; min-width:0; height:26px; margin:0; accent-color:var(--rating); touch-action:pan-y; }
+        .qualifying .rating-line output { text-align:right; font-variant-numeric:tabular-nums; }
+        .qualifying #judgeControls:disabled .rating-panel { opacity:.65; }
+        @media(min-width:800px) {
+          .qualifying .fighter-rating-card[data-corner=red] { grid-column:1; grid-row:3/6; }
+          .qualifying .fighter-rating-card[data-corner=white] { grid-column:3; grid-row:3/6; }
+        }
+        @media(max-width:799px) {
+          body.qualifying:has(.vote-dock) { padding-bottom:calc(200px + env(safe-area-inset-bottom,0px)); }
+        }
     </style>
 </head>
 <body>

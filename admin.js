@@ -1,5 +1,5 @@
 import { demoCode, restoreVote, sameOrigin } from './battle.js';
-import { availableCandidates, qualifyingStandings } from './qualifying.js';
+import { availableCandidates, qualifyingStandings, fighterRatings, ensureRatings, ratingFields } from './qualifying.js';
 import { standings, battleQuery, battleWeights } from './standings.js';
 
 const legacyFields = ['request_id', 'competition', 'fight_code', 'red_fighter', 'white_fighter', 'winner',
@@ -28,7 +28,9 @@ const reports = {
   '/admin/weights': 'Battle weights',
   '/admin/standings': 'Weighted standings',
   '/admin/qualifying': 'Qualifying standings',
-  '/admin/qualifying-votes': 'Raw qualifying votes'
+  '/admin/qualifying-votes': 'Raw qualifying votes',
+  '/admin/qualifying-ratings': 'Final card ratings',
+  '/admin/qualifying-rating-votes': 'Raw character ratings'
 };
 
 async function equal(a, b) {
@@ -149,6 +151,13 @@ export async function admin(request, env) {
     if (path === '/admin/qualifying') {
       fields = ['id', 'name', 'drawable', 'votes', 'wins', 'losses', 'winPct'];
       rows = await qualifyingStandings(env.DB, await availableCandidates(request, env));
+    } else if (path === '/admin/qualifying-ratings') {
+      fields = ['id','name',...ratingFields.flatMap(f => [f,f+'_count'])];
+      rows = await fighterRatings(env.DB);
+    } else if (path === '/admin/qualifying-rating-votes') {
+      await ensureRatings(env.DB);
+      fields = ['round_id','fighter_id',...ratingFields,'created_at'];
+      sql = 'SELECT r.round_id,r.fighter_id,'+ratingFields.map(f=>'r.'+f).join(',')+',v.created_at FROM qualifying_ratings r JOIN qualifying_votes v ON v.round_id=r.round_id ORDER BY v.created_at DESC,r.round_id,r.fighter_id';
     } else if (path === '/admin/qualifying-votes') {
       fields = ['round_id', 'red_id', 'white_id', 'winner_id', 'notes', 'created_at'];
       sql = 'SELECT ' + fields.join(',') + ' FROM qualifying_votes ORDER BY created_at DESC,round_id DESC';
