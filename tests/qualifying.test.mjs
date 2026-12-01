@@ -109,25 +109,54 @@ test('qualifying arena changes poses and recovers an offline vote before accepti
     await page.goto(base);
     await page.getByRole('heading', {name: 'Qualifying Session'}).waitFor();
     assert.equal(await page.getByLabel('Mince Meet #').isVisible(), false);
-    const [winPose, losePose] = [
-      page.waitForResponse(r => r.ok() && /-(?:2|win)\.png$/.test(r.url())),
-      page.waitForResponse(r => r.ok() && /-(?:3|lose)\.png$/.test(r.url()))
-    ];
-    await page.locator('input[value=red]').check();
-    await Promise.all([winPose, losePose]);
+    const red = page.locator('input[name=winner][value=red]');
+    const white = page.locator('input[name=winner][value=white]');
+    const confirmButton = page.locator('.dock-confirm');
+    const verify = async (corner) => {
+      const expected = corner === 'red' ? red : white;
+      const other = corner === 'red' ? white : red;
+      assert.equal(await expected.isChecked(),true);
+      assert.equal(await other.isChecked(),false);
+      const name = await page.locator('#'+corner+'Fighter').inputValue();
+      assert.equal(await confirmButton.textContent(),'Confirm '+name+' victory');
+      assert.equal(await page.locator('.vote-dock').getAttribute('data-corner'),corner);
+    };
+    await red.waitFor();
+    await red.click(); await verify('red');
+    await white.click(); await verify('white');
+    await red.click(); await verify('red');
+    await page.locator('#whiteLabel').click(); await verify('white');
+    await page.locator('#redLabel').click(); await verify('red');
+    const canvas=page.locator('#arenaCanvas');
+    const box=await canvas.boundingBox();
+    await canvas.click({position:{x:box.width*.72,y:box.height*.4}});
+    await verify('white');
+    // Slider changes cannot select a winner.
+    await page.locator('#rating-red-style').evaluate(el => {el.value='83';el.dispatchEvent(new Event('input',{bubbles:true}));});
+    await verify('white');
+    // Simulate inconsistent DOM: first confirmation must repair, not submit.
+    await red.evaluate(el=>{el.checked=true;});
+    await confirmButton.click();
+    await verify('red');
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM qualifying_votes').first()).n,0);
+    await white.click(); await verify('white');
     await context.setOffline(true);
-    await page.getByRole('button', {name: /CAST VOTE/}).evaluate(button => {button.click(); button.click();});
+    await confirmButton.evaluate(button=>{button.click();button.click();});
     await page.getByText(/Pending votes are saved/).waitFor();
-    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM qualifying_votes').first()).n, 0);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM qualifying_votes').first()).n,0);
     await context.setOffline(false);
-    await page.getByText(/Vote confirmed\. Receipt:/).waitFor();
-    const next = page.waitForResponse(r => r.ok() && r.url().endsWith('/api/qualifying') && r.request().method() === 'GET');
-    await page.getByRole('button', {name: 'Next pair'}).click();
-    await next;
-    await page.locator('input[value=white]').check();
-    await page.getByRole('button', {name: /CAST VOTE/}).click();
-    await page.getByText(/Vote confirmed\. Receipt:/).waitFor();
-    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM qualifying_votes').first()).n, 2);
+    await page.locator('#voteCelebration').waitFor({state:'visible',timeout:15000});
+    const saved=await db.prepare('SELECT round_id,red_id,white_id,winner_id FROM qualifying_votes').first();
+    assert.equal(saved.winner_id,saved.white_id);
+    assert.equal((await db.prepare('SELECT style FROM qualifying_ratings WHERE round_id=? AND fighter_id=?').bind(saved.round_id,saved.red_id).first()).style,83);
+    await page.locator('.dock-next').click();
+    await red.click(); await verify('red');
+    const submitted=page.waitForResponse(r=>r.ok() && r.url().endsWith('/api/qualifying') && r.request().method()==='POST');
+    await confirmButton.click();
+    const receipt=await (await submitted).json();
+    const second=await db.prepare('SELECT red_id,winner_id FROM qualifying_votes WHERE round_id=?').bind(receipt.operationId).first();
+    assert.equal(second.winner_id,second.red_id);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM qualifying_votes').first()).n,2);
   } finally {
     await browser.close();
   }

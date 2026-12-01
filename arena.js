@@ -146,7 +146,12 @@ function collectRatings() {
 function initialiseFighterCards() {
   for (const corner of corners) {
     const input = radios.find(radio => radio.value === corner.value);
-    const card = input.closest('label');
+    const oldCard = input.closest('label');
+    const card = document.createElement('div');
+    card.className = oldCard.className;
+    oldCard.replaceWith(card);
+    input.setAttribute('aria-labelledby', corner.label.id);
+    // Native radio activation is never cancelled. Card taps use the same checked state.
     const kicker = document.createElement('span');
     kicker.className = 'corner-kicker';
     kicker.textContent = corner.value + ' corner';
@@ -193,7 +198,7 @@ function initialiseFighterCards() {
       panel.append(line);
       ratings[key] = slider;
     }
-    corner.card = {img,stats,move,kicker,ratings};
+    corner.card = {img,stats,move,kicker,ratings,element:card};
   }
 }
 function updateFighterCards() {
@@ -490,7 +495,7 @@ byId('judgeForm').onsubmit = event => {
   const selected = radios.find(radio => radio.checked);
   if (!selected) return;
   if (isQualifying) {
-    submitQualifying(selected.value);
+    confirmQualifyingWinner();
     return;
   }
   const winner = corners.find(corner => corner.value === selected.value).select.value;
@@ -506,6 +511,27 @@ window.addEventListener('storage', event => {
   }
 });
 document.addEventListener('visibilitychange', () => {if (!document.hidden) void flush();});
+
+function selectQualifyingWinner(value) {
+  if (!round || byId('judgeControls').disabled) return;
+  const radio = radios.find(r => r.value === value);
+  if (!radio) return;
+  radio.checked = true;
+  setArtwork();
+}
+
+function confirmQualifyingWinner() {
+  if (!round || byId('judgeControls').disabled) return;
+  const selected = radios.find(r => r.checked);
+  // Refuse to submit if the visible confirmation and checked state ever diverge.
+  // Refresh the preview instead, requiring a fresh explicit confirmation.
+  if (!selected || dock.dataset.corner !== selected.value ||
+      dockConfirm.textContent !== 'Confirm ' + round[selected.value] + ' victory') {
+    setArtwork();
+    return;
+  }
+  submitQualifying(selected.value);
+}
 
 function updateVoteDock() {
   if (!dock) return;
@@ -525,7 +551,7 @@ function initialiseVoteDock() {
   dock.className = 'vote-dock';
   dockHint = document.createElement('span');
   dockHint.className = 'dock-hint';
-  dockConfirm = button('Confirm vote', () => byId('judgeForm').requestSubmit(byId('submitBtn')));
+  dockConfirm = button('Confirm vote', confirmQualifyingWinner);
   dockConfirm.className = 'dock-confirm';
   dockNext = button('Next battle', () => nextPair.click());
   dockNext.className = 'dock-next';
@@ -537,14 +563,13 @@ function initialiseVoteDock() {
   document.body.append(dock);
   // Keep the textarea associated with the original form after relocating it.
   notes.setAttribute('form','judgeForm');
-  // Prevent native label activation from scrolling the focused radio into view.
-  for (const radio of radios) {
-    radio.closest('label').addEventListener('click', event => {
-      if (radio.disabled || byId('judgeControls').disabled) return;
-      event.preventDefault();
-      radio.checked = true;
-      radio.focus({preventScroll:true});
-      setArtwork();
+  // A native radio click changes checked before click dispatch and can roll it
+  // back if cancelled. Never cancel it; its change event updates the preview.
+  // Non-radio card clicks and canvas taps select explicitly, without scrolling.
+  for (const corner of corners) {
+    corner.card.element.addEventListener('click', event => {
+      if (event.target.closest('input')) return;
+      selectQualifyingWinner(corner.value);
     });
   }
   canvas.addEventListener('click', event => {
@@ -553,9 +578,7 @@ function initialiseVoteDock() {
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
     if (y < .02 || y > .88 || x < .1 || x > .9) return;
-    const radio = radios.find(r => r.value === (x < .5 ? 'red' : 'white'));
-    radio.checked = true;
-    setArtwork();
+    selectQualifyingWinner(x < .5 ? 'red' : 'white');
   });
   updateVoteDock();
 }
@@ -591,7 +614,7 @@ async function loadQualifyingPair() {
 }
 
 function submitQualifying(winner) {
-  if (!round) return;
+  if (!round || byId('judgeControls').disabled || radios.find(r => r.checked)?.value !== winner) return;
   const operation = {operationId: round.id, token: round.token, winner, label: round[winner], notes: notes.value.trim(), ratings: collectRatings()};
   try {
     localStorage.setItem(prefix + round.id, JSON.stringify({operation}));
