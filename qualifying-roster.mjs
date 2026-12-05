@@ -7,7 +7,7 @@ export const qualifyingCandidates = [
   { id: 30, name: 'Romesh Raisinathan' },
   { id: 31, name: 'Piegel Mansell' },
   { id: 32, name: 'Cakey Rosberg' },
-  { id: 33, name: 'Kylie Minceoge' },
+  { id: 33, name: 'Kylie Minceogue' },
   { id: 34, name: 'Dough-a-Lipa' },
   { id: 35, name: 'Jammy Oliver' },
   { id: 36, name: 'Bruno Marzipan' },
