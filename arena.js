@@ -1,7 +1,25 @@
 import { fighters } from './roster.mjs';
+import { qualifyingCandidates } from './qualifying-roster.mjs';
 
 const byId = id => document.getElementById(id);
 const codeInput = byId('pieCode');
+const verifyRed=byId('verifyRed'), verifyWhite=byId('verifyWhite');
+const finalIds=new Set([6,38,35,25,40,34,27,4,43,44,37,41,42,11,33,9,12,7,36,31,5,16,45,8,30,47,29,13,49,32,50,39,10]);
+const verifiedCandidates=qualifyingCandidates.filter(f=>finalIds.has(f.id)).sort((a,b)=>a.name.localeCompare(b.name));
+const isSecureCode=code=>/^\d{4}$/.test(code);
+const verification=new Map();
+for (const select of [verifyRed,verifyWhite]) if(select) {
+ select.replaceChildren(new Option('Choose a fighter',''),...verifiedCandidates.map(f=>new Option(f.name,String(f.id))));
+}
+function saveProof(code,proof){
+ verification.set(code,proof);
+ try{sessionStorage.setItem('pvp-fight-proof:'+code,JSON.stringify(proof));}catch{}
+}
+function getProof(code){
+ if(verification.has(code))return verification.get(code);
+ try{const value=JSON.parse(sessionStorage.getItem('pvp-fight-proof:'+code));if(value){verification.set(code,value);return value;}}catch{}
+ return null;
+}
 const notes = byId('tastingNotes');
 const radios = [...document.querySelectorAll('input[name="winner"]')];
 const corners = [
@@ -59,7 +77,7 @@ function draw() {
   if (arena.complete && arena.naturalWidth) context.drawImage(arena, (canvas.width - ringWidth) / 2, ringTop, ringWidth, ringHeight);
   for (const corner of corners) {
     if (!corner.image?.naturalWidth) continue;
-    const bespoke = isQualifying && qualifyingArt[corner.value];
+    const bespoke = qualifyingArt[corner.value];
     const width = canvas.width * (mobile && bespoke ? .55 : .4);
     const height = width * corner.image.naturalHeight / corner.image.naturalWidth;
     const top = bespoke ? footY - height * (900 / 1024) : canvas.height * corner.y - height / 2;
@@ -307,6 +325,7 @@ async function load(code, fresh = true) {
   const request = ++generation;
   if (fresh) {
     battle = null;
+    qualifyingArt = {};
     setPair(null, false);
     clearForm();
     renderVotes();
@@ -315,7 +334,14 @@ async function load(code, fresh = true) {
   }
   if (!code) return false;
   try {
-    const response = await fetch('/api/battle?code=' + encodeURIComponent(code), {signal: AbortSignal.timeout(10000)});
+    const proof=getProof(code);
+    if(isSecureCode(code) && !proof) {
+      byId('battleStatus').textContent='Enter the four-digit code and choose both fighters shown on your card.';
+      return false;
+    }
+    const response = isSecureCode(code)
+      ? await fetch('/api/battle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'verify',code,verification:proof}),signal:AbortSignal.timeout(10000)})
+      : await fetch('/api/battle?code=' + encodeURIComponent(code), {signal: AbortSignal.timeout(10000)});
     const data = await response.json();
     if (request !== generation) return false;
     if (response.status === 404 && /^DEMO-/.test(code)) {
@@ -326,6 +352,7 @@ async function load(code, fresh = true) {
       if (!response.ok) throw new Error(data.error);
       const changePair = !battle?.pair || battle.pair.code !== data.pair.code;
       battle = {...data, code};
+      qualifyingArt=data.art || {};
       if (changePair) setPair(battle.pair, false);
       byId('battleStatus').textContent = (/^DEMO-/.test(code) ? 'Practice fight ' : 'Fight ') + code;
     }
@@ -403,7 +430,7 @@ function enqueue(action, vote, winner, tastingNotes, rejectedKey = null) {
       return false;
     }
     const operation = {operationId: crypto.randomUUID(), judgeId: vote?.judge_id ?? crypto.randomUUID(),
-      code: battle.code, red, white, action, revision: vote ? vote.revision + 1 : 1, winner, notes: tastingNotes};
+      code: battle.code, ...(isSecureCode(battle.code)?{verification:getProof(battle.code)}:{}), red, white, action, revision: vote ? vote.revision + 1 : 1, winner, notes: tastingNotes};
     localStorage.setItem(prefix + operation.operationId, JSON.stringify({operation}));
     if (rejectedKey) localStorage.removeItem(rejectedKey);
     byId('voteStatus').textContent = 'Saved on this device. Awaiting confirmation.';
@@ -480,6 +507,7 @@ function openCode(code) {
   codeInput.value = code;
   const url = new URL(location.href);
   url.search = '';
+  url.hash = '';
   if (code) url.searchParams.set('code', code);
   history.replaceState(null, '', url);
 }
@@ -487,6 +515,12 @@ function openCode(code) {
 byId('loadBattle').onsubmit = event => {
   event.preventDefault();
   const code = codeInput.value.trim();
+  if(isSecureCode(code)){
+   if(!verifyRed.value || !verifyWhite.value || verifyRed.value===verifyWhite.value){
+     byId('battleStatus').textContent='Choose the two fighters in the correct corners.';return;
+   }
+   saveProof(code,{redId:Number(verifyRed.value),whiteId:Number(verifyWhite.value)});
+  }
   openCode(code);
   void load(code);
 };
@@ -647,7 +681,16 @@ if (isQualifying) {
 } else {
   byId('loadBattle').hidden = false;
   byId('voteHistory').hidden = false;
-  const initialCode = new URLSearchParams(location.search).get('code') ?? '';
+  const params=new URLSearchParams(location.search);
+  const initialCode=params.get('code') ?? '';
+  const token=new URLSearchParams(location.hash.slice(1)).get('token');
+  if(isSecureCode(initialCode) && params.has('red') && params.has('white') && token!==null){
+    const proof={redId:Number(params.get('red')),whiteId:Number(params.get('white')),token};
+    saveProof(initialCode,proof);
+    verifyRed.value=String(proof.redId);verifyWhite.value=String(proof.whiteId);
+  } else if(isSecureCode(initialCode)){
+    const proof=getProof(initialCode);if(proof){verifyRed.value=String(proof.redId);verifyWhite.value=String(proof.whiteId);}
+  }
   openCode(initialCode);
   void load(initialCode);
 }

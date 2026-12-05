@@ -3,6 +3,35 @@ import { fighterNames } from './roster.mjs';
 export const demoCode = code => typeof code === 'string' && /^DEMO-[A-Za-z0-9-]{1,64}$/.test(code);
 export const registeredCode = code => typeof code === 'string' &&
   /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(code) && !/^(DEMO-|TEST-|ARENA-TEST-)/i.test(code);
+const securedCode = code => typeof code === 'string' && /^\d{4}$/.test(code);
+const invalidVerification = () => json({error: 'Code or fighter verification failed. Check the card and try again.'}, 403);
+async function verifyAccess(request, env, code, proof, writing=false) {
+  if (!env.BATTLE_RATE_LIMITER) return json({error:'Fight verification is temporarily unavailable'},503);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const qr = proof != null && Object.hasOwn(proof,'token');
+  // Manual lookups are rate-limited by client and code. QR guesses and vote writes are limited too.
+  const limit = async key => (await env.BATTLE_RATE_LIMITER.limit({key})).success;
+  if ((!qr && !await limit('manual:'+ip)) || (writing && !await limit('write:'+ip+':'+code))) {
+    return json({error:'Too many attempts. Please wait and try again.'},429);
+  }
+  const row = await env.DB.prepare('SELECT s.red_id,s.white_id,s.token_hash FROM mince_meet_security s JOIN registered_fights f ON f.fight_code=s.fight_code WHERE s.fight_code=? AND f.active=1').bind(code).first();
+  const validPair = row && Number.isSafeInteger(proof?.redId) && Number.isSafeInteger(proof?.whiteId) &&
+    proof.redId === row.red_id && proof.whiteId === row.white_id;
+  let validToken = !qr;
+  if (qr && typeof proof.token === 'string' && /^[A-Za-z0-9_-]{32}$/.test(proof.token)) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof.token)));
+    const hex = Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('');
+    let difference = 0;
+    const expected = row?.token_hash || '0'.repeat(64);
+    for(let i=0;i<64;i++) difference |= hex.charCodeAt(i)^expected.charCodeAt(i);
+    validToken = difference === 0;
+  }
+  if (!validPair || !validToken) {
+    if (qr && !await limit('qr-fail:'+ip)) return json({error:'Too many attempts. Please wait and try again.'},429);
+    return invalidVerification();
+  }
+  return {red:row.red_id,white:row.white_id};
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const isUUID = value => typeof value === 'string' && uuid.test(value);
 const json = (body, status = 200) => Response.json(body, {status, headers: {'Cache-Control': 'no-store'}});
@@ -23,7 +52,7 @@ async function operation(db, id) {
   return db.prepare('SELECT * FROM judge_events WHERE operation_id=?').bind(id).first();
 }
 
-async function readBattle(db, code, demo) {
+async function readBattle(db, code, demo, art) {
   const pair = await pairFor(db, code, demo);
   if (!pair) return json({error: 'Battle not found'}, 404);
   const {results: votes} = await db.prepare(
@@ -31,7 +60,7 @@ async function readBattle(db, code, demo) {
   ).bind(code).all();
   const redVotes = votes.filter(vote => vote.winner === pair.red).length;
   const whiteVotes = votes.length - redVotes;
-  return json({pair, votes, redVotes, whiteVotes, redScore: votes.length ? redVotes / votes.length : 0,
+  return json({pair, ...(art ? {art} : {}), votes, redVotes, whiteVotes, redScore: votes.length ? redVotes / votes.length : 0,
     whiteScore: votes.length ? whiteVotes / votes.length : 0});
 }
 
@@ -92,6 +121,7 @@ export async function battle(request, env) {
   try {
     if (request.method === 'GET') {
       const code = url.searchParams.get('code');
+      if (securedCode(code)) return invalidVerification();
       return accepts(code) ? await readBattle(env.DB, code, demoCode(code)) : json({error: 'Invalid fight code'}, 400);
     }
     if (request.method !== 'POST') return json({error: 'Method not allowed'}, 405);
@@ -103,11 +133,20 @@ export async function battle(request, env) {
     if (new TextEncoder().encode(raw).length > 24000) return json({error: 'Request too large'}, 413);
     let p;
     try { p = JSON.parse(raw); } catch { return json({error: 'Invalid JSON'}, 400); }
+    if (p?.action === 'verify' && securedCode(p.code)) {
+      const art = await verifyAccess(request,env,p.code,p.verification);
+      if (art instanceof Response) return art;
+      return readBattle(env.DB,p.code,false,art);
+    }
     if (!p || !accepts(p.code) || !isUUID(p.operationId) || !isUUID(p.judgeId) ||
         !['add', 'edit', 'remove'].includes(p.action) || !Number.isSafeInteger(p.revision) ||
         (p.action === 'add' ? p.revision !== 1 : p.revision < 2) ||
         typeof p.winner !== 'string' || typeof p.notes !== 'string' || p.notes.length > 4000) {
       return json({error: 'Invalid operation'}, 400);
+    }
+    if (securedCode(p.code)) {
+      const art = await verifyAccess(request,env,p.code,p.verification,true);
+      if (art instanceof Response) return art;
     }
     return await appendVote(env.DB, p, demoCode(p.code));
   } catch (error) {

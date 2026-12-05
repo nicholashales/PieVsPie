@@ -488,6 +488,7 @@
         @media(max-width:799px) {
           body.qualifying:has(.vote-dock) { padding-bottom:calc(200px + env(safe-area-inset-bottom,0px)); }
         }
+    #loadBattle{flex-wrap:wrap;gap:8px} #loadBattle select{max-width:100%;padding:8px;border-radius:5px;font-size:14px} #loadBattle label{white-space:normal}
     </style>
 </head>
 <body>
@@ -498,8 +499,10 @@
         <h2 id="qualifyingHeading" hidden>Qualifying Session</h2>
         <form class="pie-code-section" id="loadBattle" hidden>
             <label for="pieCode">Mince Meet #</label>
-            <input type="text" id="pieCode" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-            <button class="battle-action">Load fight</button>
+            <input type="text" id="pieCode" inputmode="numeric" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+            <label for="verifyRed">Red corner fighter</label><select id="verifyRed" aria-label="Red corner fighter"></select>
+            <label for="verifyWhite">White corner fighter</label><select id="verifyWhite" aria-label="White corner fighter"></select>
+            <button class="battle-action">Verify fight</button>
         </form>
         <p class="battle-message" id="battleStatus" role="status"></p>
         <div class="fighter-selection">

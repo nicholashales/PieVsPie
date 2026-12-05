@@ -12,6 +12,7 @@ function copy(source, destination = source) {
 copy('arena-preview.html', 'arena/index.html');
 copy('arena.js', 'arena/arena.js');
 copy('roster.mjs', 'arena/roster.mjs');
+copy('qualifying-roster.mjs','arena/qualifying-roster.mjs');
 copy('images/other/original/Arena.png');
 for (const {name} of fighters) {
   for (const pose of [1, 2, 3]) {
