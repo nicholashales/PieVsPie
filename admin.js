@@ -1,6 +1,7 @@
 import { demoCode, restoreVote, sameOrigin } from './battle.js';
 import { availableCandidates, qualifyingStandings, fighterRatings, ensureRatings, ratingFields } from './qualifying.js';
 import { standings, battleQuery, battleWeights } from './standings.js';
+import { qualifyingCandidates } from './qualifying-roster.mjs';
 
 const legacyFields = ['request_id', 'competition', 'fight_code', 'red_fighter', 'white_fighter', 'winner',
   'loser', 'tasting_notes', 'created_at'];
@@ -30,7 +31,8 @@ const reports = {
   '/admin/qualifying': 'Qualifying standings',
   '/admin/qualifying-votes': 'Raw qualifying votes',
   '/admin/qualifying-ratings': 'Final card ratings',
-  '/admin/qualifying-rating-votes': 'Raw character ratings'
+  '/admin/qualifying-rating-votes': 'Raw character ratings',
+  '/admin/inventory': 'Private inventory'
 };
 
 async function equal(a, b) {
@@ -94,6 +96,42 @@ ${paged ? ' · Page ' + page : ''}</p>
 ${paged && rows.length > 100 ? '<a href="' + pageUrl(page + 1) + '">Next</a>' : ''}</p></html>`);
 }
 
+// This page is reached only after the existing admin authentication and rate limit.
+async function privateInventory(env) {
+  const result = await env.DB.prepare(
+    'SELECT fighter_id, product_name, quantity, website FROM private_pie_assignments ORDER BY inventory_order'
+  ).all();
+  const names = new Map(qualifyingCandidates.map(({id, name}) => [id, name]));
+  const rows = result.results;
+  const total = rows.reduce((sum, row) => sum + row.quantity, 0);
+  function websiteLink(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol === 'https:' && !url.username && !url.password) {
+        return '<a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">Product website ↗</a>';
+      }
+    } catch { /* Do not turn malformed or non-HTTPS values into links. */ }
+    return esc(value);
+  }
+  const content = rows.map(row => '<tr><td>' + esc(row.fighter_id) + '</td><td>' +
+    esc(names.get(row.fighter_id) ?? 'Unknown fighter') + '</td><td>' + esc(row.product_name) +
+    '</td><td class="quantity">' + esc(row.quantity) + '</td><td>' + websiteLink(row.website) + '</td></tr>').join('');
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Pie vs Pie | Private inventory</title>
+<style>body{background:#1a1a2e;color:#f4e4c1;font:16px Arial,sans-serif;padding:20px}a{color:inherit}nav a{margin-right:12px}
+.notice{border-left:4px solid #dc143c;padding:10px;background:#303046}.summary{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.metric{padding:12px;background:#f4e4c1;color:#1a1a2e;min-width:110px;border-radius:4px}.metric strong{display:block;font-size:25px}
+.table{overflow:auto}table{border-collapse:collapse;background:#f4e4c1;color:#1a1a2e;width:100%}
+td,th{padding:9px;border-bottom:1px solid #c9bc9f;text-align:left}th{background:#a00000;color:white;white-space:nowrap}
+.quantity{text-align:right;font-variant-numeric:tabular-nums}tbody a{color:#a00000}</style></head><body>
+<h1>PIE VS PIE — Private inventory</h1><nav><a href="/admin/qualifying">Admin reports</a></nav>
+<p class="notice"><strong>CONFIDENTIAL — Organiser only.</strong> Do not share this page with voters before the reveal.</p>
+<div class="summary"><div class="metric"><strong>${rows.length}</strong>Fighters</div><div class="metric"><strong>${total}</strong>Pies</div>
+<div class="metric"><strong>${Math.floor(total / 2)}</strong>Potential Mince Meets</div></div>
+${rows.length ? '<div class="table"><table><thead><tr><th scope="col">ID</th><th scope="col">Fighter</th><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Website</th></tr></thead><tbody>'+content+'</tbody><tfoot><tr><th colspan="3" scope="row">Total</th><th class="quantity">'+total+'</th><th></th></tr></tfoot></table></div>' : '<p>No private inventory has been imported yet.</p>'}
+</body></html>`, {headers: {...headers, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer'}});
+}
+
 async function restore(request, env) {
   if (!sameOrigin(request)) return plain('Same-origin request required', 403);
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/x-www-form-urlencoded') {
@@ -135,6 +173,10 @@ export async function admin(request, env) {
     if (url.pathname === '/admin/restore') {
       return request.method === 'POST' ? await restore(request, env) : plain('Method not allowed', 405);
     }
+    if (url.pathname === '/admin/inventory' || url.pathname === '/admin/inventory/') {
+      return request.method === 'GET' ? await privateInventory(env) : plain('Method not allowed', 405);
+    }
+    if (path === '/admin/inventory') return plain('Not found', 404);
     if (!Object.hasOwn(reports, path)) return plain('Not found', 404);
     if (request.method !== 'GET') return plain('Method not allowed', 405);
 
