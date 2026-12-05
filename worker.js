@@ -3,6 +3,7 @@ import { qualifying, qualifyingEnabled } from './qualifying.js';
 import { qualifyingRulesPage, rulesPage } from './rules-page.js';
 import { admin } from './admin.js';
 import { testPage } from './test-page.js';
+import { holdingPage } from './holding-page.js';
 import { onRequestPost } from './functions/api/results.js';
 import { onRequestGet } from './functions/api/health.js';
 
@@ -14,6 +15,16 @@ export default {
     const url = new URL(request.url);
     const {pathname: path} = url;
     const read = request.method === 'GET' || request.method === 'HEAD';
+    // Holding mode closes all public judging endpoints, without deleting any votes.
+    // Admin reporting and health checks stay available.
+    if (env.SITE_MODE === 'holding') {
+      if (path === '/admin' || path.startsWith('/admin/')) return admin(request, env);
+      if (path === '/api/health' && request.method === 'GET') return onRequestGet({request, env});
+      if (path.startsWith('/api/')) return Response.json({error:'Voting is currently closed. The competition is coming soon.'},{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
+      if (read && path === '/coming-soon/') return new Response(request.method==='HEAD'?null:holdingPage,{headers:{...html,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
+      if (read) return new Response(null,{status:302,headers:{Location:'/coming-soon/','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+      return new Response('Voting is closed',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
+    }
     const isQualifying = qualifyingEnabled(env);
     const practice = !isQualifying && env.ENABLE_PRACTICE === 'true';
     if (read && (path === '/rules' || path === '/rules/')) {
