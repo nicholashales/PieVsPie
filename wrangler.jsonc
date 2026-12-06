@@ -37,6 +37,6 @@
     "run_worker_first": true
   },
   "vars": {
-    "SITE_MODE": "test"
+    "SITE_MODE": "competition"
   }
 }
