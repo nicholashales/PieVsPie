@@ -1,3 +1,4 @@
+import {browserIdentity,withBrowser,ipIdentity} from './vote-identity.js';
 import { fighterNames } from './roster.mjs';
 
 export const demoCode = code => typeof code === 'string' && /^DEMO-[A-Za-z0-9-]{1,64}$/.test(code);
@@ -56,7 +57,7 @@ async function readBattle(db, code, demo, art) {
   const pair = await pairFor(db, code, demo);
   if (!pair) return json({error: 'Battle not found'}, 404);
   const {results: votes} = await db.prepare(
-    "SELECT judge_id,revision,winner,notes FROM current_judges WHERE code=? AND action<>'remove' ORDER BY seq"
+    "SELECT judge_id,revision,winner,notes FROM counted_judges WHERE code=? AND action<>'remove' ORDER BY seq"
   ).bind(code).all();
   const redVotes = votes.filter(vote => vote.winner === pair.red).length;
   const whiteVotes = votes.length - redVotes;
@@ -64,7 +65,7 @@ async function readBattle(db, code, demo, art) {
     whiteScore: votes.length ? whiteVotes / votes.length : 0});
 }
 
-async function appendVote(db, p, demo) {
+async function appendVote(db, p, demo, audit) {
   const matches = event => event && event.code === p.code && event.judge_id === p.judgeId &&
     event.revision === p.revision && event.action === p.action && event.winner === p.winner && event.notes === p.notes;
   async function acknowledge(event) {
@@ -110,6 +111,11 @@ async function appendVote(db, p, demo) {
     ON CONFLICT DO NOTHING
   `).bind(p.operationId, p.code, p.judgeId, p.revision, p.action, p.winner, p.notes,
     p.code, red, white, ...eligibility, p.action, p.code, p.judgeId, p.action, p.code, p.judgeId, p.revision - 1, p.action, p.winner, p.notes));
+  statements.push(db.prepare(`
+    INSERT INTO vote_provenance(scope,operation_id,method,browser_id,ip_id)
+    SELECT ?,operation_id,?,?,? FROM judge_events WHERE operation_id=? AND code=? AND judge_id=?
+    AND revision=? AND action=? AND winner=? AND notes=? ON CONFLICT DO NOTHING
+  `).bind(audit.scope,audit.method,audit.browser,audit.ip,p.operationId,p.code,p.judgeId,p.revision,p.action,p.winner,p.notes));
   await db.batch(statements);
   return acknowledge(await operation(db, p.operationId));
 }
@@ -137,7 +143,7 @@ export async function battle(request, env) {
     if (p?.action === 'verify' && securedCode(p.code)) {
       const art = await verifyAccess(request,env,p.code,p.verification);
       if (art instanceof Response) return art;
-      return readBattle(env.DB,p.code,false,art);
+      return withBrowser(await readBattle(env.DB,p.code,false,art), browserIdentity(request));
     }
     if (!p || !accepts(p.code) || !isUUID(p.operationId) || !isUUID(p.judgeId) ||
         !['add', 'edit', 'remove'].includes(p.action) || !Number.isSafeInteger(p.revision) ||
@@ -149,7 +155,11 @@ export async function battle(request, env) {
       const art = await verifyAccess(request,env,p.code,p.verification,true);
       if (art instanceof Response) return art;
     }
-    return await appendVote(env.DB, p, demoCode(p.code));
+    const browser = browserIdentity(request);
+    // The method follows the proof that verifyAccess validated on this write.
+    const method = securedCode(p.code) ? (Object.hasOwn(p.verification,'token') ? 'qr' : 'manual') : 'unknown';
+    const audit = {scope:trial?'trial':'official',method,browser:browser.id,ip:await ipIdentity(request,env)};
+    return withBrowser(await appendVote(env.DB,p,demoCode(p.code),audit),browser);
   } catch (error) {
     console.error('Battle API unavailable', error);
     return json({error: 'Battle database unavailable'}, 503);

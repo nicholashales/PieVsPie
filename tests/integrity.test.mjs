@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash,randomUUID} from 'node:crypto';
+import {startWorker,basic} from './local-worker.mjs';
+for(const trial of [false,true]) test('integrity lifecycle '+(trial?'trial':'official'),async()=>{
+ const runtime=await startWorker({trial});const {base,db}=runtime;
+ try {
+ const code='0123',token='syntheticToken123'.slice(0,16),digest=createHash('sha256').update(token).digest('hex');
+ await db.prepare("INSERT INTO registered_fights(fight_code,red_fighter,white_fighter) VALUES (?,'Red','White')").bind(code).run();
+ await db.prepare('INSERT INTO mince_meet_security VALUES (?,1,2,?)').bind(code,digest).run();
+ await db.prepare('INSERT INTO mince_meet_short_tokens VALUES (?,?)').bind(code,digest).run();
+ const endpoint=base+(trial?'/api/trial-battle':'/api/battle');
+ const manual={redId:1,whiteId:2},qr={...manual,token};
+ let cookie='';
+ const send=body=>fetch(endpoint,{method:'POST',headers:{Origin:base,'Content-Type':'application/json',Cookie:cookie,'CF-Connecting-IP':'192.0.2.23'},body:JSON.stringify(body)});
+ const lookup=verification=>send({code,action:'verify',verification});
+ const scanned=await lookup(qr);assert.equal(scanned.status,200);cookie=scanned.headers.get('set-cookie').split(';')[0];
+ const vote=verification=>({code,action:'add',revision:1,judgeId:randomUUID(),operationId:randomUUID(),winner:'Red',notes:'',verification,method:'qr'});
+ const family=Array.from({length:6},(_,i)=>vote(i?manual:qr));family[1].winner='White';
+ for(const v of family)assert.equal((await send(v)).status,200);
+ assert.equal((await send(family[0])).status,200);
+ const rows=(await db.prepare('SELECT * FROM vote_provenance ORDER BY created_at').run()).results;
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.browser_id)).size,1);
+ assert.equal(rows.filter(r=>r.method==='qr').length,1);assert.equal(rows.filter(r=>r.method==='manual').length,5);
+ assert.match(rows[0].ip_id,/^[0-9a-f]{32}$/);assert.ok(!JSON.stringify(rows).includes(token));assert.ok(!JSON.stringify(rows).includes('192.0.2.23'));
+ const scope=trial?'trial':'official',prefix=trial?'trial_':'';
+ const dashboard=base+'/admin/integrity?scope='+scope;
+ const request=async(path,options={})=>fetch(path,{...options,headers:{Authorization:basic,...options.headers},redirect:'manual'});
+ assert.equal((await fetch(dashboard)).status,401);
+ const listing=await (await request(dashboard)).text();assert.match(listing,/6\+ votes \/ browser/);
+ const csv=await(await request(dashboard.replace('integrity?','integrity.csv?')+'&method=qr&meet=0123&browser='+rows[0].browser_id+'&ip='+rows[0].ip_id)).text();
+ assert.equal(csv.trim().split('\n').length,2);
+ const moderate=(action,ids,reason)=>request(dashboard,{method:'POST',headers:{Origin:base},body:new URLSearchParams([['action',action],['reason',reason],...ids.map(id=>['event',String(id)])])});
+ assert.equal((await moderate('exclude',[1,2],' ')).status,400);
+ assert.equal((await moderate('exclude',[1,2],'Review duplicates')).status,303);
+ const tally=async()=>await(await lookup(manual)).json();
+ assert.equal((await tally()).votes.length,4);
+ const edit={...family[0],action:'edit',revision:2,operationId:randomUUID(),winner:'White'};
+ assert.equal((await send(edit)).status,200);assert.equal((await tally()).votes.length,4);
+ assert.equal((await moderate('reinstate',[1],'Wrong revision')).status,409);
+ assert.equal((await moderate('reinstate',[7],'Family confirmed')).status,303);
+ assert.equal((await tally()).whiteVotes,1);
+ const actions=(await db.prepare('SELECT * FROM integrity_actions').run()).results;assert.equal(actions.length,3);
+ assert.equal((await db.prepare('SELECT count(*) n FROM '+(trial?'':'trial_')+'judge_events').first()).n,0);
+ for(const table of ['vote_provenance','integrity_actions'])await assert.rejects(()=>db.prepare('DELETE FROM '+table).run());
+ if(!trial){const scores=await(await request(base+'/admin/weights.csv')).text();assert.match(scores,/"0.8","0.2"/);assert.match(await(await request(base+'/admin/standings.csv')).text(),/Red/);}
+ await db.prepare('INSERT INTO '+prefix+'judge_events(operation_id,code,judge_id,revision,action,winner) VALUES (?,?,?,1,\'add\',\'White\')').bind(randomUUID(),code,randomUUID()).run();
+ assert.match(await(await request(dashboard+'&method=unknown')).text(),/<td>unknown<\/td>/);
+ }finally{await runtime.worker.dispose()}
+});

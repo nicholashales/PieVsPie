@@ -34,7 +34,7 @@ const state = async code => (await fetch(runtime.base + '/api/battle?code=' + co
 
 async function ready(page, code) {
   await page.goto(arena(code) + '&red=28&white=12', {waitUntil: 'domcontentloaded'});
-  await page.getByText('Fight ' + code, {exact: true}).waitFor();
+  await page.getByText('Ready to declare your verdict.', {exact: true}).waitFor();
   assert.deepEqual(await page.locator('#redFighter').evaluate(el => [el.value, el.disabled]), ['Alan Star', true]);
   assert.deepEqual(await page.locator('#whiteFighter').evaluate(el => [el.value, el.disabled]), ['Billie Pieper', true]);
   assert.equal(await page.getByRole('link', {name: 'Rules of Engagement'}).getAttribute('href'), '/rules');
@@ -65,7 +65,7 @@ test('arena restores the QR pairing, edits votes and removes them, and an admin 
         await route.abort('failed');
       } else await route.continue();
     });
-    await page.getByRole('button', {name: /ADD JUDGE VOTE/}).evaluate(button => {button.click(); button.click();});
+    await page.getByRole('button', {name: /^Confirm victory:/}).evaluate(button => {button.click(); button.click();});
     await page.getByText(/Pending votes are saved/).waitFor();
     await confirmed(page);
     await page.locator('#votes').getByText('Alan Star — Flaky pastry').waitFor();
@@ -75,7 +75,7 @@ test('arena restores the QR pairing, edits votes and removes them, and an admin 
     await page.getByRole('button', {name: 'Edit vote'}).click();
     assert.equal(await page.getByLabel('TASTING NOTES').inputValue(), 'Flaky pastry');
     await fill(page, 'Billie Pieper', 'Better filling, <strong>literal notes</strong>');
-    await page.getByRole('button', {name: 'SAVE CORRECTION'}).click();
+    await page.getByRole('button', {name: /^Confirm correction:/}).click();
     await page.locator('#votes').getByText(/Billie Pieper — Better filling/).waitFor();
     assert.equal(await page.locator('#votes strong').count(), 0);
     page.once('dialog', dialog => dialog.dismiss());
@@ -107,7 +107,7 @@ test('offline queue survives multiple tabs and a full browser restart', {timeout
     await context.setOffline(true);
     await fill(left, 'Alan Star', 'First tab, offline');
     await fill(right, 'Billie Pieper', 'Second tab, offline');
-    await Promise.all([left, right].map(page => page.getByRole('button', {name: /ADD JUDGE VOTE/}).click()));
+    await Promise.all([left, right].map(page => page.getByRole('button', {name: /^Confirm victory:/}).click()));
     await left.locator('#outbox li').nth(1).waitFor();
     assert.equal((await state('BROWSER-02')).votes.length, 0);
     await context.close();
@@ -129,7 +129,7 @@ test('stale correction stays local and can be reviewed and explicitly reapplied'
     const left = context.pages()[0];
     await ready(left, 'BROWSER-03');
     await fill(left, 'Alan Star', 'Original');
-    await left.getByRole('button', {name: /ADD JUDGE VOTE/}).click();
+    await left.getByRole('button', {name: /^Confirm victory:/}).click();
     await left.getByRole('button', {name: 'Edit vote'}).waitFor();
     const right = await context.newPage();
     await ready(right, 'BROWSER-03');
@@ -137,15 +137,15 @@ test('stale correction stays local and can be reviewed and explicitly reapplied'
     await fill(right, 'Billie Pieper', 'Other taster correction');
     await left.getByRole('button', {name: 'Edit vote'}).click();
     await fill(left, 'Alan Star', 'First correction');
-    await left.getByRole('button', {name: 'SAVE CORRECTION'}).click();
+    await left.getByRole('button', {name: /^Confirm correction:/}).click();
     await left.locator('#votes').getByText('Alan Star — First correction').waitFor();
-    await right.getByRole('button', {name: 'SAVE CORRECTION'}).click();
+    await right.getByRole('button', {name: /^Confirm correction:/}).click();
     await right.locator('#outbox').getByText(/Needs review/).waitFor();
     assert.equal((await state('BROWSER-03')).votes[0].notes, 'First correction');
     await right.getByRole('button', {name: 'Review current votes'}).click();
-    await right.getByRole('button', {name: 'SAVE CORRECTION'}).waitFor();
+    await right.getByRole('button', {name: /^Confirm correction:/}).waitFor();
     assert.equal(await right.getByLabel('TASTING NOTES').inputValue(), 'Other taster correction');
-    await right.getByRole('button', {name: 'SAVE CORRECTION'}).click();
+    await right.getByRole('button', {name: /^Confirm correction:/}).click();
     await right.locator('#votes').getByText('Billie Pieper — Other taster correction').waitFor();
     assert.equal((await state('BROWSER-03')).votes[0].revision, 3);
     assert.equal(await right.locator('#outbox li').count(), 0);

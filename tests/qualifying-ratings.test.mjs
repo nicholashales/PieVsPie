@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Miniflare } from 'miniflare';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { ensureRatings, fighterRatings, ratingFields } from '../qualifying.js';
 test('ratings schema is repeatable and aggregates only supplied scores', async () => {
- const mf = new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
+ const mf = new Miniflare(convertV4MiniflareOptions({cf:false,compatibilityDate:"2026-11-27",modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']}));
  try {
  const db=await mf.getD1Database('DB');
  await db.prepare('CREATE TABLE qualifying_votes(round_id TEXT PRIMARY KEY)').run();

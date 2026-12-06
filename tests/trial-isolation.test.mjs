@@ -44,6 +44,7 @@ WHEN OLD.fight_code <> NEW.fight_code OR OLD.red_id <> NEW.red_id OR OLD.white_i
 BEGIN SELECT RAISE(ABORT,'Mince Meet security registration is permanent'); END;
 `);
  db.exec(readFileSync(migration,'utf8'));
+ db.exec(readFileSync(new URL('../migrations/0010_vote_integrity.sql',import.meta.url),'utf8'));
  const fixture={code:'0123',red:'Fixture Red',white:'Fixture White',redId:1,whiteId:2,token:'a'.repeat(16)};
  db.prepare('insert into registered_fights(fight_code,red_fighter,white_fighter,active) values(?,?,?,1)').run(fixture.code,fixture.red,fixture.white);
  db.prepare('insert into mince_meet_security(fight_code,red_id,white_id,token_hash) values(?,?,?,?)').run(fixture.code,1,2,'a'.repeat(64));

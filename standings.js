@@ -68,6 +68,6 @@ export const battleQuery = (demo = false) => `
     SUM(CASE WHEN j.winner=b.white THEN 1 ELSE 0 END) AS white_votes
   FROM (${demo ? "SELECT code,red,white FROM battle_pairs WHERE code GLOB 'DEMO-*'" :
     'SELECT fight_code AS code,red_fighter AS red,white_fighter AS white FROM registered_fights'}) b
-  LEFT JOIN current_judges j ON j.code=b.code AND j.action<>'remove'
+  LEFT JOIN counted_judges j ON j.code=b.code AND j.action<>'remove'
   GROUP BY b.code,b.red,b.white ORDER BY b.code
 `;

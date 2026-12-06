@@ -11,7 +11,7 @@ import {applyMigrations, basic, startWorker} from './local-worker.mjs';
 test('the build admits only candidates with a complete set of published poses', async t => {
   const root = await mkdtemp(join(tmpdir(), 'pvp-qualifying-art-'));
   t.after(() => rm(root, {recursive: true, force: true}));
-  for (const file of ['arena-preview.html', 'arena.js', 'roster.mjs']) {
+  for (const file of ['arena-preview.html', 'arena.js', 'roster.mjs', 'qualifying-roster.mjs', 'fight-link.mjs', 'fighter-verification.mjs']) {
     await symlink(resolve(file), join(root, file));
   }
   await mkdir(join(root, 'images/qualifying'), {recursive: true});
@@ -70,7 +70,7 @@ test('qualifying pairs are distinct, authenticated, repeatable and isolated from
   assert.equal((await fetch(base + '/admin/qualifying.csv')).status, 401);
   const admin = async route => (await fetch(base + route, {headers: {Authorization: basic}})).text();
   const standings = await admin('/admin/qualifying.csv');
-  assert.equal(standings.split('\r\n').length, 51);
+  assert.equal(standings.split('\r\n').length, roster.length + 1);
   assert.match(standings, /id,name,drawable,votes,wins,losses,winPct/);
   assert.match(await admin('/admin/qualifying-votes.csv'), /"'=example"/);
   assert.doesNotMatch(await admin('/admin/audit.csv'), /example/);

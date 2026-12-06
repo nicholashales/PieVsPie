@@ -1,3 +1,4 @@
+import {integrityAdmin} from './integrity-admin.js';
 import { demoCode, restoreVote, sameOrigin } from './battle.js';
 import { availableCandidates, qualifyingStandings, fighterRatings, ensureRatings, ratingFields } from './qualifying.js';
 import { standings, battleQuery, battleWeights } from './standings.js';
@@ -24,6 +25,7 @@ const html = body => new Response(body, {headers: {...headers, 'Content-Type': '
 const dateOrder = 'created_at DESC,request_id DESC';
 const reports = {
   '/admin': 'Legacy results',
+  '/admin/integrity': 'Vote Integrity',
   '/admin/audit': 'Audit history',
   '/admin/votes': 'Raw current votes',
   '/admin/weights': 'Battle weights',
@@ -170,6 +172,7 @@ export async function admin(request, env) {
       return new Response('Authentication required', {status: 401,
         headers: {...headers, 'WWW-Authenticate': 'Basic realm="Pie vs Pie admin", charset="UTF-8"'}});
     }
+    if (path === '/admin/integrity') return await integrityAdmin(request,env,{html,plain,esc,download});
     if (url.pathname === '/admin/restore') {
       return request.method === 'POST' ? await restore(request, env) : plain('Method not allowed', 405);
     }
