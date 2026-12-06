@@ -488,7 +488,41 @@
         @media(max-width:799px) {
           body.qualifying:has(.vote-dock) { padding-bottom:calc(200px + env(safe-area-inset-bottom,0px)); }
         }
-    #loadBattle{flex-wrap:wrap;gap:8px} #loadBattle select{max-width:100%;padding:8px;border-radius:5px;font-size:14px} #loadBattle label{white-space:normal}
+        /* Mince Meet verification: one code, one pair of corner selectors, one action. */
+        body:not(.qualifying) .fight-card { max-width: 570px; padding: 18px; margin-bottom: 12px; }
+        body:not(.qualifying) #loadBattle {
+            display: flex; flex-direction: row; justify-content: center; align-items: center;
+            gap: 10px; margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid #bba88b;
+        }
+        body:not(.qualifying) #loadBattle label { font-size: .95rem; white-space: nowrap; }
+        body:not(.qualifying) #pieCode { width: 104px; max-width: 100%; min-height: 42px; padding: 8px; font: 700 18px Arial,sans-serif; letter-spacing: 2px; }
+        body:not(.qualifying) .fighter-selection {
+            display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+            align-items: end; gap: 10px; width: 100%; margin-bottom: 14px;
+        }
+        body:not(.qualifying) .fighter { min-width: 0; width: 100%; text-align: left; }
+        body:not(.qualifying) .fighter label { font: 800 .8rem/1.2 'Arial Black',Arial,sans-serif; letter-spacing: .035em; margin: 0 0 6px; }
+        body:not(.qualifying) .fighter:first-child label { color: #b50028; }
+        body:not(.qualifying) .fighter select {
+            display: block; min-width: 0; width: 100%; max-width: 100%; min-height: 44px;
+            border: 2px solid #1a1a2e; padding: 7px 8px; border-radius: 7px;
+            font: 700 16px/1.15 Arial,sans-serif; color: #1a1a2e;
+        }
+        body:not(.qualifying) .fighter:first-child select { border-color: #b50028; }
+        body:not(.qualifying) .vs-text { align-self: end; display: grid; place-items: center; height: 44px; margin: 0; font-size: 1.3rem; transform: rotate(-5deg); }
+        #verifyControls { display: grid; gap: 8px; }
+        #verifyFight { margin: 0; width: 100%; min-height: 44px; border: 0; border-radius: 7px; background: #1a1a2e; color: #f4e4c1; font: 800 1rem Arial,sans-serif; cursor: pointer; }
+        #verifyFight:disabled { background: #d1c3a7; color: #514944; cursor: default; }
+        #verifyFight[data-verified=true] { background: #dfebd5; color: #24551b; }
+        body:not(.qualifying) #battleStatus { margin: 10px 0 0; text-align: center; font-size: .86rem; color: #1a1a2e; min-height: 1.25em; }
+        body:not(.qualifying) #battleStatus:empty { display: none; }
+        body.awaiting-verification .ring, body.awaiting-verification #judgeForm, body.awaiting-verification #voteHistory:has(#outbox:empty) { display: none; }
+        @media(max-width: 419px) {
+            body:not(.qualifying) .fight-card { padding: 14px; }
+            body:not(.qualifying) #loadBattle { margin-bottom: 12px; padding-bottom: 12px; }
+            body:not(.qualifying) .fighter-selection { grid-template-columns: minmax(0,1fr); gap: 4px; margin-bottom: 12px; }
+            body:not(.qualifying) .vs-text { height: 26px; font-size: 1.1rem; }
+        }
     </style>
 </head>
 <body>
@@ -500,24 +534,22 @@
         <form class="pie-code-section" id="loadBattle" hidden>
             <label for="pieCode">Mince Meet #</label>
             <input type="text" id="pieCode" inputmode="numeric" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-            <label for="verifyRed">Red corner fighter</label><select id="verifyRed" aria-label="Red corner fighter"></select>
-            <label for="verifyWhite">White corner fighter</label><select id="verifyWhite" aria-label="White corner fighter"></select>
-            <button class="battle-action">Verify fight</button>
         </form>
-        <p class="battle-message" id="battleStatus" role="status"></p>
         <div class="fighter-selection">
-            <div class="fighter" style="text-align:left; width:auto; max-width:260px; align-self:flex-start;">
+            <div class="fighter">
                 <label for="redFighter">RED CORNER</label>
-                <select id="redFighter" disabled></select>
+                <select id="redFighter" form="loadBattle" disabled></select>
             </div>
             
             <div class="vs-text">VS</div>
             
-            <div class="fighter" style="text-align:right; width:auto; max-width:260px; align-self:flex-end;">
+            <div class="fighter">
                 <label for="whiteFighter">WHITE CORNER</label>
-                <select id="whiteFighter" disabled></select>
+                <select id="whiteFighter" form="loadBattle" disabled></select>
             </div>
         </div>
+        <div id="verifyControls" hidden><button type="submit" form="loadBattle" id="verifyFight" class="battle-action" disabled>Verify fight</button></div>
+        <p class="battle-message" id="battleStatus" role="status"></p>
     </div>
     
     <div class="ring">
@@ -559,6 +591,6 @@
     </section>
 
     <div id="voteCelebration" class="vote-celebration" role="status" aria-live="polite" hidden><div class="vote-celebration-message"><strong>✓ Vote registered</strong><span id="celebrationWinner"></span></div></div>
-    <script type="module" src="/arena/arena.js"></script>
+    <script type="module" src="/arena/arena.js?v=3"></script>
 </body>
 </html>

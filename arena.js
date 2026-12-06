@@ -1,20 +1,22 @@
 import { fighters } from './roster.mjs';
 import { qualifyingCandidates } from './qualifying-roster.mjs';
 import { parseFightLink } from './fight-link.mjs?v=2';
+import { manualProof, syncDistinctChoices } from './fighter-verification.mjs';
 
 const byId = id => document.getElementById(id);
 const codeInput = byId('pieCode');
-const verifyRed=byId('verifyRed'), verifyWhite=byId('verifyWhite');
+const verifyButton = byId('verifyFight');
 const finalIds=new Set([6,38,35,25,40,34,27,4,43,44,37,41,42,11,33,9,12,7,36,31,5,16,45,8,30,47,29,13,49,32,50,39,10]);
 const verifiedCandidates=qualifyingCandidates.filter(f=>finalIds.has(f.id)).sort((a,b)=>a.name.localeCompare(b.name));
 const isSecureCode=code=>/^\d{4}$/.test(code);
 const verification=new Map();
-for (const select of [verifyRed,verifyWhite]) if(select) {
- select.replaceChildren(new Option('Choose a fighter',''),...verifiedCandidates.map(f=>new Option(f.name,String(f.id))));
-}
 function saveProof(code,proof){
  verification.set(code,proof);
  try{sessionStorage.setItem('pvp-fight-proof:'+code,JSON.stringify(proof));}catch{}
+}
+function forgetProof(code) {
+ verification.delete(code);
+ try{sessionStorage.removeItem('pvp-fight-proof:'+code);}catch{}
 }
 function getProof(code){
  if(verification.has(code))return verification.get(code);
@@ -60,6 +62,7 @@ let battle = null;
 let editing = null;
 let replacing = null;
 let generation = 0;
+let verifyingCode = null;
 let flushing = false;
 let retryTimer;
 let delay = 1000;
@@ -122,7 +125,7 @@ function setArtwork() {
   for (const corner of corners) {
     const name = corner.select.value;
     corner.label.textContent = name || (corner.value === 'red' ? 'Red corner' : 'White corner');
-    if (!name) {
+    if (!name || (!isQualifying && !battle)) {
       corner.image = null;
       corner.requestedSprite = null;
       continue;
@@ -271,6 +274,46 @@ function setPair(pair, practiceSetup) {
   updateFighterCards();
 }
 
+function currentManualProof() {
+  return manualProof(corners[0].select.value, corners[1].select.value, verifiedCandidates);
+}
+
+function setVerificationChoices(proof = null) {
+  const ids = [proof?.redId, proof?.whiteId];
+  corners.forEach((corner,index) => {
+    const select = corner.select;
+    select.replaceChildren(new Option('Choose a fighter',''),...verifiedCandidates.map(f=>new Option(f.name,f.name)));
+    select.value = verifiedCandidates.find(f=>f.id===ids[index])?.name ?? '';
+    select.disabled = false;
+  });
+  syncDistinctChoices(...corners.map(c=>c.select));
+}
+
+function updateVerifyButton() {
+  if (isQualifying) return;
+  const code = codeInput.value.trim();
+  const verified = !!battle?.pair && battle.code === code;
+  const busy = !!verifyingCode && verifyingCode === code;
+  const ready = isSecureCode(code) ? !!currentManualProof() : !isTrial && !!code && !/^\d{1,3}$/.test(code);
+  verifyButton.disabled = busy || verified || !ready;
+  verifyButton.dataset.verified = String(verified);
+  verifyButton.textContent = verified ? '✓ Fight verified' : busy ? 'Verifying…' : 'Verify fight';
+}
+
+function invalidateVerification(message = 'Choose the two fighters shown on your card, then verify.') {
+  ++generation;
+  verifyingCode = null;
+  battle = null;
+  qualifyingArt = {};
+  poseCache.clear();
+  document.body.classList.add('awaiting-verification');
+  byId('judgeControls').disabled = true;
+  clearForm();
+  renderVotes();
+  byId('battleStatus').textContent = message;
+  updateVerifyButton();
+}
+
 function clearForm() {
   editing = null;
   replacing = null;
@@ -325,20 +368,24 @@ function editVote(vote, draft = vote, rejectedKey = null) {
 
 async function load(code, fresh = true) {
   const request = ++generation;
+  const proof = getProof(code);
   if (fresh) {
     battle = null;
     qualifyingArt = {};
-    setPair(null, false);
+    poseCache.clear();
+    verifyingCode = code || null;
+    document.body.classList.add('awaiting-verification');
+    setVerificationChoices(proof);
     clearForm();
     renderVotes();
     byId('judgeControls').disabled = true;
-    byId('battleStatus').textContent = code ? 'Loading fight…' : 'Scan a fight card or enter its code.';
+    byId('battleStatus').textContent = code ? 'Loading fight…' : 'Scan your card, or enter its number and select both fighters.';
+    updateVerifyButton();
   }
-  if (!code) return false;
   try {
-    const proof=getProof(code);
-    if(isSecureCode(code) && !proof) {
-      byId('battleStatus').textContent='Enter the four-digit code and choose both fighters shown on your card.';
+    if (!code) return false;
+    if (isSecureCode(code) && !proof) {
+      byId('battleStatus').textContent = 'Choose the two fighters shown on your card, then verify.';
       return false;
     }
     const response = isSecureCode(code)
@@ -346,24 +393,37 @@ async function load(code, fresh = true) {
       : await fetch(endpoint+'?code=' + encodeURIComponent(code), {signal: AbortSignal.timeout(10000)});
     const data = await response.json();
     if (request !== generation) return false;
-    if (response.status === 404 && /^DEMO-/.test(code)) {
+    if (response.status === 404 && /^DEMO-/.test(code) && !isTrial) {
       battle = {code, votes: []};
       setPair(null, true);
+      syncDistinctChoices(...corners.map(c=>c.select));
       byId('battleStatus').textContent = 'Practice fight. Choose the pairing before casting the first vote.';
     } else {
       if (!response.ok) throw new Error(data.error);
       const changePair = !battle?.pair || battle.pair.code !== data.pair.code;
       battle = {...data, code};
-      qualifyingArt=data.art || {};
-      if (changePair) setPair(battle.pair, false);
-      byId('battleStatus').textContent = (/^DEMO-/.test(code) ? 'Practice fight ' : 'Fight ') + code;
+      qualifyingArt = data.art || {};
+      if (changePair) {
+        if (isSecureCode(code)) {
+          setVerificationChoices({redId: data.art.red, whiteId: data.art.white});
+          setArtwork();
+          preloadPair();
+        } else setPair(battle.pair, false);
+      }
+      byId('battleStatus').textContent = /^DEMO-/.test(code) ? 'Practice fight ' + code : 'Ready to declare your verdict.';
     }
+    document.body.classList.remove('awaiting-verification');
     byId('judgeControls').disabled = false;
     renderVotes();
     return true;
   } catch (error) {
     if (request === generation) byId('battleStatus').textContent = error.message || 'Could not load fight.';
     return false;
+  } finally {
+    if (request === generation && fresh) {
+      verifyingCode = null;
+      updateVerifyButton();
+    }
   }
 }
 
@@ -397,6 +457,7 @@ function renderQueue(pending = entries()) {
     row.append(text);
     if (rejected) {
       if (!isQualifying) row.append(button('Review current votes', async () => {
+        if (operation.verification) saveProof(operation.code, operation.verification);
         openCode(operation.code);
         if (!await load(operation.code)) return;
         const vote = battle.votes.find(item => item.judge_id === operation.judgeId);
@@ -481,7 +542,7 @@ async function flush() {
       }
     }
     const visibleCode = new URLSearchParams(location.search).get('code');
-    if (!isQualifying && refreshed.has(visibleCode)) await load(visibleCode, false);
+    if (!isQualifying && battle?.code === visibleCode && refreshed.has(visibleCode)) await load(visibleCode, false);
     const remaining = entries();
     renderQueue(remaining);
     if (remaining.some(entry => !entry.rejected)) {
@@ -517,15 +578,32 @@ function openCode(code) {
 byId('loadBattle').onsubmit = event => {
   event.preventDefault();
   const code = codeInput.value.trim();
-  if(isSecureCode(code)){
-   if(!verifyRed.value || !verifyWhite.value || verifyRed.value===verifyWhite.value){
-     byId('battleStatus').textContent='Choose the two fighters in the correct corners.';return;
-   }
-   saveProof(code,{redId:Number(verifyRed.value),whiteId:Number(verifyWhite.value)});
+  if (isSecureCode(code)) {
+    const proof = currentManualProof();
+    if (!proof) {
+      byId('battleStatus').textContent = 'Choose two different fighters in the correct corners.';
+      return;
+    }
+    const previous = getProof(code);
+    // Preserve a scanned credential when rechecking the very same pair.
+    saveProof(code, previous?.redId === proof.redId && previous?.whiteId === proof.whiteId ? previous : proof);
+  } else if (isTrial || !code || /^\d{1,3}$/.test(code)) {
+    byId('battleStatus').textContent = 'Enter the four-digit Mince Meet number.';
+    return;
   }
   openCode(code);
   void load(code);
 };
+if (!isQualifying) codeInput.addEventListener('input', () => {
+  const previousCode = new URLSearchParams(location.search).get('code') || '';
+  const code = codeInput.value.trim();
+  if (code === previousCode) return;
+  if (battle || verifyingCode) setVerificationChoices();
+  // Editing a code is a new manual attempt, never a reuse of a previous QR proof.
+  forgetProof(code);
+  openCode(code);
+  invalidateVerification('Enter the four-digit number and choose both fighters.');
+});
 byId('judgeForm').onsubmit = event => {
   event.preventDefault();
   const selected = radios.find(radio => radio.checked);
@@ -538,7 +616,14 @@ byId('judgeForm').onsubmit = event => {
   if (enqueue(editing ? 'edit' : 'add', editing, winner, notes.value.trim(), replacing)) clearForm();
 };
 byId('cancelEdit').onclick = clearForm;
-for (const control of [...corners.map(corner => corner.select), ...radios]) control.onchange = setArtwork;
+for (const radio of radios) radio.onchange = setArtwork;
+for (const corner of corners) corner.select.onchange = () => {
+  if (isQualifying) return setArtwork();
+  syncDistinctChoices(corners[0].select,corners[1].select,corner.select);
+  if (battle && /^DEMO-/.test(battle.code) && !battle.pair) return setArtwork();
+  forgetProof(codeInput.value.trim());
+  invalidateVerification();
+};
 for (const event of ['online', 'pageshow']) window.addEventListener(event, flush);
 window.addEventListener('storage', event => {
   if (event.key?.startsWith(prefix)) {
@@ -682,18 +767,16 @@ if (isQualifying) {
   void loadQualifyingPair();
 } else {
   byId('loadBattle').hidden = false;
+  byId('verifyControls').hidden = false;
   byId('voteHistory').hidden = false;
+  document.body.classList.add('awaiting-verification');
   const link=parseFightLink(location.search,location.hash);
   const initialCode=link.code;
   if(link.proof){
     saveProof(initialCode,link.proof);
-    verifyRed.value=String(link.proof.redId);verifyWhite.value=String(link.proof.whiteId);
   } else if(link.qrLink) {
     // Malformed/ambiguous QR data must not silently reuse a previous verification.
-    verification.delete(initialCode);
-    try{sessionStorage.removeItem('pvp-fight-proof:'+initialCode);}catch{}
-  } else if(isSecureCode(initialCode)){
-    const proof=getProof(initialCode);if(proof){verifyRed.value=String(proof.redId);verifyWhite.value=String(proof.whiteId);}
+    forgetProof(initialCode);
   }
   openCode(initialCode);
   void load(initialCode);

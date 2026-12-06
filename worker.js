@@ -15,7 +15,7 @@ async function trialArena(response, headers, request) {
   for (const name of ['Content-Length','Content-Encoding','ETag']) headers.delete(name);
   if (request.method === 'HEAD') return new Response(null,{status:response.status,headers});
   const html = await response.text();
-  return new Response(html.replace('/arena/arena.js','/arena/arena.js?mode=trial-v1').replace(/<head[^>]*>/i, '$&<meta name="pvp-mode" content="test">').replace(/<body[^>]*>/i, '$&<div role="status" style="position:sticky;top:0;z-index:99999;background:#dc143c;color:#fff;text-align:center;padding:8px 12px;font:bold 14px Arial;">TEST MODE — Verdicts are recorded for the trial only and will not count.</div>'),{status:response.status,headers});
+  return new Response(html.replace(/<head[^>]*>/i, '$&<meta name="pvp-mode" content="test">').replace(/<body[^>]*>/i, '$&<div role="status" style="position:sticky;top:0;z-index:99999;background:#dc143c;color:#fff;text-align:center;padding:8px 12px;font:bold 14px Arial;">TEST MODE — Verdicts are recorded for the trial only and will not count.</div>'),{status:response.status,headers});
 }
 
 export default {

@@ -54,6 +54,9 @@ BEGIN SELECT RAISE(ABORT,'Mince Meet security registration is permanent'); END;
  const proof={redId:1,whiteId:2,token:fixture.token};const manual={redId:1,whiteId:2};
  for (const verification of [proof,manual]){const r=await post({action:'verify',code:fixture.code,verification});assert.equal(r.status,200);assert.equal((await r.json()).pair.code,fixture.code)}
  const bad=await post({action:'verify',code:fixture.code,verification:{...proof,token:'b'.repeat(16)}});assert.equal(bad.status,403);
+ for(const verification of [{redId:1,whiteId:1},{redId:2,whiteId:2},{redId:2,whiteId:1}]) {
+   const invalid=await post({action:'verify',code:fixture.code,verification});assert.equal(invalid.status,403);
+ }
  const judgeId=randomUUID();const base={code:fixture.code,judgeId,verification:proof,notes:'Trial',winner:fixture.red};
  for(const [action,revision,winner] of [['add',1,fixture.red],['edit',2,fixture.white],['remove',3,fixture.white]]){
   const p={...base,action,revision,winner,operationId:randomUUID()};
