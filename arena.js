@@ -1,5 +1,6 @@
 import { fighters } from './roster.mjs';
 import { qualifyingCandidates } from './qualifying-roster.mjs';
+import { parseFightLink } from './fight-link.mjs';
 
 const byId = id => document.getElementById(id);
 const codeInput = byId('pieCode');
@@ -681,13 +682,15 @@ if (isQualifying) {
 } else {
   byId('loadBattle').hidden = false;
   byId('voteHistory').hidden = false;
-  const params=new URLSearchParams(location.search);
-  const initialCode=params.get('code') ?? '';
-  const token=new URLSearchParams(location.hash.slice(1)).get('token');
-  if(isSecureCode(initialCode) && params.has('red') && params.has('white') && token!==null){
-    const proof={redId:Number(params.get('red')),whiteId:Number(params.get('white')),token};
-    saveProof(initialCode,proof);
-    verifyRed.value=String(proof.redId);verifyWhite.value=String(proof.whiteId);
+  const link=parseFightLink(location.search,location.hash);
+  const initialCode=link.code;
+  if(link.proof){
+    saveProof(initialCode,link.proof);
+    verifyRed.value=String(link.proof.redId);verifyWhite.value=String(link.proof.whiteId);
+  } else if(link.qrLink) {
+    // Malformed/ambiguous QR data must not silently reuse a previous verification.
+    verification.delete(initialCode);
+    try{sessionStorage.removeItem('pvp-fight-proof:'+initialCode);}catch{}
   } else if(isSecureCode(initialCode)){
     const proof=getProof(initialCode);if(proof){verifyRed.value=String(proof.redId);verifyWhite.value=String(proof.whiteId);}
   }

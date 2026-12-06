@@ -13,6 +13,7 @@ copy('arena-preview.html', 'arena/index.html');
 copy('arena.js', 'arena/arena.js');
 copy('roster.mjs', 'arena/roster.mjs');
 copy('qualifying-roster.mjs','arena/qualifying-roster.mjs');
+copy('fight-link.mjs','arena/fight-link.mjs');
 copy('images/other/original/Arena.png');
 for (const {name} of fighters) {
   for (const pose of [1, 2, 3]) {

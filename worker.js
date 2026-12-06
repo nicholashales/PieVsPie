@@ -48,7 +48,7 @@ export default {
         return Response.json({error: 'Database unavailable'}, {status: 503});
       }
     }
-    if (read && isQualifying && ['/', '/arena', '/arena/', '/arena/index.html', '/qualifying'].includes(path)) {
+    if (read && isQualifying && ['/', '/arena', '/arena/', '/arena/index.html', '/qualifying','/m','/m/'].includes(path)) {
       return Response.redirect(new URL('/qualifying/', url), 302);
     }
     if (read && isQualifying && path === '/qualifying/') {
@@ -59,6 +59,15 @@ export default {
     }
     if (read && (path === '/' || path === '/arena')) {
       return Response.redirect(new URL('/arena/' + url.search, url), 302);
+    }
+    if (read && (path === '/m' || path === '/m/')) {
+      // Render the same arena without redirecting, preserving the compact URL fragment client-side.
+      const response = await env.ASSETS.fetch(new Request(new URL('/arena/', url), request));
+      const headers = new Headers(response.headers);
+      headers.set('Referrer-Policy','no-referrer');
+      headers.set('Cache-Control','no-store');
+      headers.set('X-Robots-Tag','noindex');
+      return new Response(response.body,{status:response.status,headers});
     }
     if (read && (path === '/arena/' || path.startsWith('/arena/') || path.startsWith('/images/'))) {
       if (path === '/arena/') {
