@@ -523,7 +523,54 @@
             body:not(.qualifying) .fighter-selection { grid-template-columns: minmax(0,1fr); gap: 4px; margin-bottom: 12px; }
             body:not(.qualifying) .vs-text { height: 26px; font-size: 1.1rem; }
         }
-    </style>
+    
+/* Championship: reuse qualifying corner-card visual language without ratings. */
+body.championship { background:#191d31; color:#f4e4c1; justify-content:flex-start; gap:8px; padding:12px; }
+.championship h1 { margin:0; font-size:clamp(2rem,6vw,3.4rem); }
+.championship .arena-links { margin:0; }
+body.championship:not(.awaiting-verification) .fight-card { background:transparent; color:#f4e4c1; box-shadow:none; border:0; padding:4px; margin:0; max-width:760px; }
+.championship:not(.awaiting-verification) #loadBattle { border:0; margin:0; padding:0; }
+.championship:not(.awaiting-verification) .fighter-selection { display:none; }
+.championship:not(.awaiting-verification) #verifyControls { display:none; }
+body.championship:not(.awaiting-verification) #battleStatus { color:#f4e4c1; margin:4px; }
+.championship .ring { width:100%; max-width:760px; margin:0; }
+.championship #arenaCanvas { display:block; width:100%; height:auto; max-height:none; cursor:pointer; touch-action:manipulation; }
+.championship #judgeForm { background:transparent; border:0; box-shadow:none; padding:0; max-width:760px; color:#f4e4c1; }
+.championship .winner-selection h3 { color:#f4e4c1; font-size:.85rem; letter-spacing:.12em; }
+.championship .radio-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.championship .radio-option { --corner:#de5262; --panel:#38232e; display:flex; flex-direction:column; align-items:stretch; gap:7px; width:100%; min-width:0; padding:10px; color:#f4e4c1; background:linear-gradient(155deg,var(--panel),#202335); border:2px solid var(--corner); border-radius:12px; text-align:left; box-shadow:0 8px 22px #0004; cursor:pointer; }
+.championship .radio-option:has(input[value=white]) { --corner:#f0e7d5; --panel:#3a4050; }
+.championship .radio-option.selected { box-shadow:0 0 0 3px var(--corner); }
+.championship .corner-kicker { color:var(--corner); font:800 10px Arial,sans-serif; letter-spacing:1.5px; text-transform:uppercase; }
+.championship #redLabel,.championship #whiteLabel { font:900 clamp(15px,2vw,22px)/1.1 Arial,sans-serif; min-height:2.2em; }
+.championship .fighter-portrait { position:relative; aspect-ratio:2; overflow:hidden; border-radius:7px; background:radial-gradient(ellipse,#ffffff22,#0002); }
+.championship .fighter-portrait img { position:absolute; left:50%; top:50%; max-width:none; height:auto; pointer-events:none; }
+.championship .fighter-portrait:has(img:not([src])) { display:none; }
+.championship .special-move { font:700 12px Arial,sans-serif; min-height:2.5em; }
+.championship .special-move small { display:block; color:var(--corner); font-size:9px; letter-spacing:1px; }
+.championship .choose-corner { display:flex; align-items:center; justify-content:center; gap:5px; padding:10px 4px; background:var(--corner); color:#171c30; border-radius:7px; font:900 12px Arial,sans-serif; }
+.championship .choose-corner input { margin:0; accent-color:#171c30; }
+.championship .tasting-notes h3 { color:#f4e4c1; font-size:.8rem; }
+.championship .tasting-notes textarea { min-height:60px; font-size:16px; }
+.championship #submitBtn { margin:8px 0; min-height:48px; }
+.championship #submitBtn[data-corner=white] { background:#f4e4c1; color:#191d31; }
+.championship #submitBtn[data-corner=red] { background:#bb203e; color:white; }
+.championship #voteStatus { color:#f4e4c1; overflow-wrap:anywhere; }
+.championship #voteHistory { max-width:760px; width:100%; }
+.championship [hidden] { display:none!important; }
+@media(min-width:800px) {
+ body.championship:not(.awaiting-verification) { display:grid; grid-template-columns:minmax(0,760px) minmax(280px,380px); justify-content:center; align-items:start; }
+ .championship h1,.championship .arena-links,.championship .fight-card,.championship #voteHistory { grid-column:1/-1; justify-self:center; }
+ .championship .ring { grid-column:1; }
+ .championship #judgeForm { grid-column:2; }
+}
+@media(max-width:799px) {
+ .championship .ring { width:calc(100% + 24px); max-width:none; }
+ .championship #arenaCanvas { max-width: min(100%,65dvh); margin:auto; }
+ .championship .fighter-portrait { aspect-ratio:2.4; }
+}
+
+</style>
 </head>
 <body>
     <h1>PIE <span class="vs">VS</span> PIE</h1>
@@ -591,6 +638,6 @@
     </section>
 
     <div id="voteCelebration" class="vote-celebration" role="status" aria-live="polite" hidden><div class="vote-celebration-message"><strong>✓ Vote registered</strong><span id="celebrationWinner"></span></div></div>
-    <script type="module" src="/arena/arena.js?v=3"></script>
+    <script type="module" src="/arena/arena.js?v=4"></script>
 </body>
 </html>

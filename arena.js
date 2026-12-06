@@ -69,9 +69,9 @@ let delay = 1000;
 
 const mobileArena = window.matchMedia('(max-width: 799px)');
 function draw() {
-  const mobile = isQualifying && mobileArena.matches;
+  const mobile = mobileArena.matches;
   // Taller mobile composition keeps even the raised victory props inside the canvas.
-  const targetHeight = isQualifying ? (mobile ? 740 : 620) : 800;
+  const targetHeight = mobile ? 740 : 620;
   if (canvas.height !== targetHeight) canvas.height = targetHeight;
   context.clearRect(0, 0, canvas.width, canvas.height);
   const ringScale = mobile ? 1.15 : 1;
@@ -139,7 +139,7 @@ function setArtwork() {
     corner.image = entry.ready ? entry.image : neutral.ready ? neutral.image : null;
   }
   draw();
-  if (isQualifying) updateVoteDock();
+  if (isQualifying) updateVoteDock(); else updateChampionshipControls();
 }
 function preloadPair() {
   for (const corner of corners) {
@@ -198,10 +198,11 @@ function initialiseFighterCards() {
     wrapper.className = 'fighter-rating-card';
     wrapper.dataset.corner = corner.value;
     card.before(wrapper);
-    wrapper.append(card,panel);
-    panel.append(stats);
+    wrapper.append(card);
+    if (isQualifying) wrapper.append(panel);
+    if (isQualifying) panel.append(stats);
     const ratings = {};
-    for (const [i,key] of ratingKeys.entries()) {
+    for (const [i,key] of (isQualifying ? ratingKeys.entries() : [])) {
       const line = document.createElement('div');
       line.className = 'rating-line';
       const label = document.createElement('label');
@@ -225,7 +226,6 @@ function initialiseFighterCards() {
   }
 }
 function updateFighterCards() {
-  if (!isQualifying) return;
   for (const corner of corners) {
     if (!corner.card) continue;
     const {img,stats,move,kicker} = corner.card;
@@ -414,6 +414,8 @@ async function load(code, fresh = true) {
     }
     document.body.classList.remove('awaiting-verification');
     byId('judgeControls').disabled = false;
+    updateFighterCards();
+    updateChampionshipControls();
     renderVotes();
     return true;
   } catch (error) {
@@ -495,6 +497,7 @@ function enqueue(action, vote, winner, tastingNotes, rejectedKey = null) {
     const operation = {operationId: crypto.randomUUID(), judgeId: vote?.judge_id ?? crypto.randomUUID(),
       code: battle.code, ...(isSecureCode(battle.code)?{verification:getProof(battle.code)}:{}), red, white, action, revision: vote ? vote.revision + 1 : 1, winner, notes: tastingNotes};
     localStorage.setItem(prefix + operation.operationId, JSON.stringify({operation}));
+    if (action !== 'remove') currentVoteId = operation.operationId;
     if (rejectedKey) localStorage.removeItem(rejectedKey);
     byId('voteStatus').textContent = 'Saved on this device. Awaiting confirmation.';
     renderQueue();
@@ -527,7 +530,10 @@ async function flush() {
           refreshed.add(operation.code);
           if (isQualifying) {
             if (operation.operationId === currentVoteId) celebrateVote(operation);
-          } else byId('voteStatus').textContent = 'Vote confirmed. Receipt: ' + operation.operationId;
+          } else {
+            byId('voteStatus').textContent = 'Vote confirmed. Receipt: ' + operation.operationId;
+            if (operation.operationId === currentVoteId && operation.action !== 'remove') celebrateVote({...operation,label:operation.winner});
+          }
         } else if ([400, 403, 404, 409, 413, 415].includes(response.status)) {
           if (localStorage.getItem(key)) {
             localStorage.setItem(key, JSON.stringify({operation, rejected: data.error || 'Request rejected'}));
@@ -613,6 +619,7 @@ byId('judgeForm').onsubmit = event => {
     return;
   }
   const winner = corners.find(corner => corner.value === selected.value).select.value;
+  if (byId('judgeControls').disabled || byId('submitBtn').dataset.corner !== selected.value || byId('submitBtn').textContent !== championshipConfirmText(winner)) { setArtwork(); return; }
   if (enqueue(editing ? 'edit' : 'add', editing, winner, notes.value.trim(), replacing)) clearForm();
 };
 byId('cancelEdit').onclick = clearForm;
@@ -633,8 +640,33 @@ window.addEventListener('storage', event => {
 });
 document.addEventListener('visibilitychange', () => {if (!document.hidden) void flush();});
 
+function championshipConfirmText(winner) { return (editing ? 'Confirm correction: ' : 'Confirm victory: ') + winner; }
+function updateChampionshipControls() {
+  if (isQualifying) return;
+  const selected = radios.find(r => r.checked);
+  const ready = !!battle && !byId('judgeControls').disabled;
+  const submit = byId('submitBtn');
+  submit.hidden = !ready || !selected;
+  submit.dataset.corner = selected?.value || '';
+  submit.textContent = selected ? championshipConfirmText(corners.find(c=>c.value===selected.value).select.value) : 'Confirm vote';
+  notes.closest('.tasting-notes').hidden = !ready || !selected;
+  for (const corner of corners) if (corner.card) corner.card.element.classList.toggle('selected', selected?.value === corner.value);
+}
+function initialiseChampionship() {
+  document.body.classList.add('championship');
+  initialiseFighterCards();
+  for (const corner of corners) corner.card.element.addEventListener('click', event => {
+    if (!event.target.closest('input')) selectQualifyingWinner(corner.value);
+  });
+  canvas.addEventListener('click', event => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX-rect.left)/rect.width;
+    if (x > .08 && x < .92) selectQualifyingWinner(x < .5 ? 'red' : 'white');
+  });
+  updateChampionshipControls();
+}
 function selectQualifyingWinner(value) {
-  if (!round || byId('judgeControls').disabled) return;
+  if (!(isQualifying ? round : battle) || byId('judgeControls').disabled) return;
   const radio = radios.find(r => r.value === value);
   if (!radio) return;
   radio.checked = true;
@@ -766,6 +798,7 @@ if (isQualifying) {
   initialiseVoteDock();
   void loadQualifyingPair();
 } else {
+  initialiseChampionship();
   byId('loadBattle').hidden = false;
   byId('verifyControls').hidden = false;
   byId('voteHistory').hidden = false;
