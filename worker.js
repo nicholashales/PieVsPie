@@ -1,4 +1,5 @@
 import { battle } from './battle.js';
+import { trialDatabase } from './trial-db.mjs';
 import { qualifying, qualifyingEnabled } from './qualifying.js';
 import { qualifyingRulesPage, rulesPage } from './rules-page.js';
 import { admin } from './admin.js';
@@ -9,6 +10,13 @@ import { onRequestGet } from './functions/api/health.js';
 
 const html = {'Content-Type': 'text/html; charset=utf-8'};
 const missing = () => new Response('Not found', {status: 404});
+async function trialArena(response, headers, request) {
+  headers.set('Cache-Control','no-store');
+  for (const name of ['Content-Length','Content-Encoding','ETag']) headers.delete(name);
+  if (request.method === 'HEAD') return new Response(null,{status:response.status,headers});
+  const html = await response.text();
+  return new Response(html.replace('/arena/arena.js','/arena/arena.js?mode=trial-v1').replace(/<head[^>]*>/i, '$&<meta name="pvp-mode" content="test">').replace(/<body[^>]*>/i, '$&<div role="status" style="position:sticky;top:0;z-index:99999;background:#dc143c;color:#fff;text-align:center;padding:8px 12px;font:bold 14px Arial;">TEST MODE — Verdicts are recorded for the trial only and will not count.</div>'),{status:response.status,headers});
+}
 
 export default {
   async fetch(request, env) {
@@ -25,13 +33,15 @@ export default {
       if (read) return new Response(null,{status:302,headers:{Location:'/coming-soon/','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
       return new Response('Voting is closed',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
     }
+    const trial = env.SITE_MODE === 'test';
     const isQualifying = qualifyingEnabled(env);
-    const practice = !isQualifying && env.ENABLE_PRACTICE === 'true';
+    const practice = !trial && !isQualifying && env.ENABLE_PRACTICE === 'true';
     if (read && (path === '/rules' || path === '/rules/')) {
       return new Response(request.method === 'HEAD' ? null : isQualifying ? qualifyingRulesPage : rulesPage, {headers: html});
     }
     if (path === '/api/qualifying') return qualifying(request, env);
-    if (path === '/api/battle') return isQualifying ? missing() : battle(request, env);
+    if (path === '/api/trial-battle') return trial ? battle(request, {...env, DB:trialDatabase(env.DB)}) : Response.json({error:'The trial has ended. Trial votes cannot be submitted to the championship.'},{status:409,headers:{'Cache-Control':'no-store'}});
+    if (path === '/api/battle') return trial ? Response.json({error:'Official judging is closed; reload for test mode.'},{status:409,headers:{'Cache-Control':'no-store'}}) : isQualifying ? missing() : battle(request, env);
     if (path === '/admin' || path.startsWith('/admin/')) return admin(request, env);
     if (path === '/api/health' && request.method === 'GET') return onRequestGet({request, env});
     if (practice && path === '/api/results' && request.method === 'POST') return onRequestPost({request, env});
@@ -67,15 +77,15 @@ export default {
       headers.set('Referrer-Policy','no-referrer');
       headers.set('Cache-Control','no-store');
       headers.set('X-Robots-Tag','noindex');
-      return new Response(response.body,{status:response.status,headers});
+      return trial ? trialArena(response,headers,request) : new Response(response.body,{status:response.status,headers});
     }
     if (read && (path === '/arena/' || path.startsWith('/arena/') || path.startsWith('/images/'))) {
-      if (path === '/arena/') {
+      if (path === '/arena/' || path === '/arena/index.html') {
         const response = await env.ASSETS.fetch(request);
         const headers = new Headers(response.headers);
         headers.set('Referrer-Policy', 'no-referrer');
         headers.set('X-Robots-Tag', 'noindex');
-        return new Response(response.body, {status: response.status, headers});
+        return trial ? trialArena(response,headers,request) : new Response(response.body, {status: response.status, headers});
       }
       return env.ASSETS.fetch(request);
     }

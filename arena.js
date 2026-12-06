@@ -1,6 +1,6 @@
 import { fighters } from './roster.mjs';
 import { qualifyingCandidates } from './qualifying-roster.mjs';
-import { parseFightLink } from './fight-link.mjs';
+import { parseFightLink } from './fight-link.mjs?v=2';
 
 const byId = id => document.getElementById(id);
 const codeInput = byId('pieCode');
@@ -38,8 +38,9 @@ if (isQualifying) {
   document.body.classList.add('qualifying');
   canvas.height = 620;
 }
-const prefix = isQualifying ? 'pvp-qualifying-vote:' : 'pvp-judge-event:';
-const endpoint = isQualifying ? '/api/qualifying' : '/api/battle';
+const isTrial = document.querySelector('meta[name=pvp-mode]')?.content === 'test';
+const prefix = isQualifying ? 'pvp-qualifying-vote:' : isTrial ? 'pvp-trial-judge-event:' : 'pvp-judge-event:';
+const endpoint = isQualifying ? '/api/qualifying' : isTrial ? '/api/trial-battle' : '/api/battle';
 const nextPair = byId('nextPair');
 let round = null;
 let dock, dockConfirm, dockNext, dockHint, notesPanel;
@@ -341,8 +342,8 @@ async function load(code, fresh = true) {
       return false;
     }
     const response = isSecureCode(code)
-      ? await fetch('/api/battle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'verify',code,verification:proof}),signal:AbortSignal.timeout(10000)})
-      : await fetch('/api/battle?code=' + encodeURIComponent(code), {signal: AbortSignal.timeout(10000)});
+      ? await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'verify',code,verification:proof}),signal:AbortSignal.timeout(10000)})
+      : await fetch(endpoint+'?code=' + encodeURIComponent(code), {signal: AbortSignal.timeout(10000)});
     const data = await response.json();
     if (request !== generation) return false;
     if (response.status === 404 && /^DEMO-/.test(code)) {

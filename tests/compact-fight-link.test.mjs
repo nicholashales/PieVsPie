@@ -17,3 +17,8 @@ test('short URL serves same arena in competition and remains closed during holdi
  const h=await worker.fetch(request,{SITE_MODE:'holding',ASSETS:assets});assert.equal(h.status,302);assert.equal(h.headers.get('Location'),'/coming-soon/');assert.equal(calls,1);
  const q=await worker.fetch(request,{SITE_MODE:'qualifying',ASSETS:assets});assert.equal(q.status,302);assert.match(q.headers.get('Location'),/qualifying/);
 });
+
+test('supports 16-character tokens and rejects all other non-legacy lengths',()=>{
+ const token='a'.repeat(16);assert.deepEqual(parseFightLink('?m=0007&r=4&w=38','#t='+token),{...expected,proof:{...expected.proof,token}});
+ for(const length of [0,15,17,31,33])assert.equal(parseFightLink('?m=0007&r=4&w=38','#t='+'a'.repeat(length)).proof,null);
+});

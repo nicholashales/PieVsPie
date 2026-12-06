@@ -14,15 +14,15 @@ async function verifyAccess(request, env, code, proof, writing=false) {
   if ((!qr && !await limit('manual:'+ip)) || (writing && !await limit('write:'+ip+':'+code))) {
     return json({error:'Too many attempts. Please wait and try again.'},429);
   }
-  const row = await env.DB.prepare('SELECT s.red_id,s.white_id,s.token_hash FROM mince_meet_security s JOIN registered_fights f ON f.fight_code=s.fight_code WHERE s.fight_code=? AND f.active=1').bind(code).first();
+  const row = await env.DB.prepare('SELECT s.red_id,s.white_id,s.token_hash,st.token_hash AS short_token_hash FROM mince_meet_security s JOIN registered_fights f ON f.fight_code=s.fight_code LEFT JOIN mince_meet_short_tokens st ON st.fight_code=s.fight_code WHERE s.fight_code=? AND f.active=1').bind(code).first();
   const validPair = row && Number.isSafeInteger(proof?.redId) && Number.isSafeInteger(proof?.whiteId) &&
     proof.redId === row.red_id && proof.whiteId === row.white_id;
   let validToken = !qr;
-  if (qr && typeof proof.token === 'string' && /^[A-Za-z0-9_-]{32}$/.test(proof.token)) {
+  if (qr && typeof proof.token === 'string' && /^(?:[A-Za-z0-9_-]{16}|[A-Za-z0-9_-]{32})$/.test(proof.token)) {
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof.token)));
     const hex = Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('');
     let difference = 0;
-    const expected = row?.token_hash || '0'.repeat(64);
+    const expected = (proof.token.length === 16 ? row?.short_token_hash : row?.token_hash) || '0'.repeat(64);
     for(let i=0;i<64;i++) difference |= hex.charCodeAt(i)^expected.charCodeAt(i);
     validToken = difference === 0;
   }
@@ -116,8 +116,9 @@ async function appendVote(db, p, demo) {
 
 export async function battle(request, env) {
   const url = new URL(request.url);
-  const canUseDemo = env.ENABLE_PRACTICE === 'true';
-  const accepts = code => registeredCode(code) || (canUseDemo && demoCode(code));
+  const trial = env.SITE_MODE === 'test';
+  const canUseDemo = !trial && env.ENABLE_PRACTICE === 'true';
+  const accepts = code => trial ? securedCode(code) : registeredCode(code) || (canUseDemo && demoCode(code));
   try {
     if (request.method === 'GET') {
       const code = url.searchParams.get('code');
