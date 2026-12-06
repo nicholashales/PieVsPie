@@ -570,6 +570,31 @@ body.championship:not(.awaiting-verification) #battleStatus { color:#f4e4c1; mar
  .championship .fighter-portrait { aspect-ratio:2.4; }
 }
 
+
+body.championship:not(.awaiting-verification){display:flex;align-items:center;}
+.championship > [role=status]{width:100%;box-sizing:border-box}
+.championship-stage{width:100%;max-width:1500px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.championship-stage .ring{max-width:none;grid-area:ring}
+.championship-stage #judgeForm{display:contents}
+.championship-stage #judgeControls,.championship-stage .winner-selection,.championship-stage .radio-group{display:contents}
+.championship-stage .winner-selection h3{display:none}
+.championship-stage .fighter-rating-card[data-corner=red]{grid-area:red}
+.championship-stage .fighter-rating-card[data-corner=white]{grid-area:white}
+.championship-stage .tasting-notes{grid-area:notes}
+.championship-stage #submitBtn{grid-area:confirm}
+.championship-stage #cancelEdit{grid-area:cancel}
+.championship-stage #voteStatus{grid-area:status;margin:0;min-height:1em}
+.championship-stage #nextPair{grid-area:next}
+.championship-stage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"ring ring" "red white" "notes notes" "confirm confirm" "cancel cancel" "status status" "next next"}
+body.awaiting-verification .championship-stage{display:none}
+.championship #voteHistory,.championship #nextSteps{width:min(100%,760px);box-sizing:border-box;background:#252a40;color:#f4e4c1;border:1px solid #555b70;border-radius:12px;padding:18px;margin:12px auto;box-shadow:none}
+.championship #voteHistory h3,.championship #voteHistory p,.championship #voteHistory li{color:#f4e4c1}
+.championship #voteHistory button{background:transparent;color:#f4e4c1;border:1px solid #777b8d;border-radius:6px;padding:6px 10px;font-size:13px;margin:3px}
+.championship #voteHistory .vote-list li{border-color:#555b70}
+.championship #nextSteps button,.championship #nextSteps a{display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:8px;text-align:center;font-weight:bold;background:#f4e4c1;color:#191d31;border:0}
+.championship #nextSteps a{background:#343b55;color:#f4e4c1;border:1px solid #777b8d}
+@media(min-width:800px){.championship-stage{grid-template-columns:minmax(140px,1fr) minmax(0,4fr) minmax(140px,1fr);grid-template-areas:"red ring white" ". notes ." ". confirm ." ". cancel ." ". status ." ". next .";align-items:center}.championship-stage #arenaCanvas{width:100%;max-width:none}.championship-stage .fighter-portrait{aspect-ratio:1.5}}
+.playground #voteHistory,.playground #nextSteps,.playground #loadBattle,.playground #verifyControls,.playground .fighter-selection{display:none!important}
 </style>
 </head>
 <body>
@@ -630,14 +655,15 @@ body.championship:not(.awaiting-verification) #battleStatus { color:#f4e4c1; mar
         <p class="battle-message form-status" id="voteStatus" role="status"></p>
         <button type="button" class="battle-action" id="nextPair" hidden>Next pair</button>
     </form>
+    <section id="nextSteps" hidden><h3>What's next?</h3><button type="button" id="anotherTaster">Another taster? Add a verdict</button><a href="/arena/?playground=1">Finished tasting? Enter the Playground</a></section>
     <section class="results-section" id="voteHistory" aria-labelledby="votesHeading" hidden>
-        <h3 id="votesHeading">JUDGE VOTES</h3>
+        <h3 id="votesHeading">Verdicts so far</h3>
         <p class="battle-message" id="score"></p>
         <ol id="votes" class="vote-list"></ol>
         <ul id="outbox" class="vote-list" aria-label="Votes awaiting confirmation"></ul>
     </section>
 
     <div id="voteCelebration" class="vote-celebration" role="status" aria-live="polite" hidden><div class="vote-celebration-message"><strong>✓ Vote registered</strong><span id="celebrationWinner"></span></div></div>
-    <script type="module" src="/arena/arena.js?v=4"></script>
+    <script type="module" src="/arena/arena.js?v=5"></script>
 </body>
 </html>

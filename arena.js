@@ -36,6 +36,7 @@ arena.onload = draw;
 arena.src = '/images/other/original/Arena.png';
 
 const isQualifying = location.pathname === '/qualifying/';
+const isPlayground = !isQualifying && new URLSearchParams(location.search).get('playground') === '1';
 if (isQualifying) {
   document.body.classList.add('qualifying');
   canvas.height = 620;
@@ -71,7 +72,7 @@ const mobileArena = window.matchMedia('(max-width: 799px)');
 function draw() {
   const mobile = mobileArena.matches;
   // Taller mobile composition keeps even the raised victory props inside the canvas.
-  const targetHeight = mobile ? 740 : 620;
+  const targetHeight = mobile ? 740 : isQualifying ? 620 : 740;
   if (canvas.height !== targetHeight) canvas.height = targetHeight;
   context.clearRect(0, 0, canvas.width, canvas.height);
   const ringScale = mobile ? 1.15 : 1;
@@ -83,7 +84,7 @@ function draw() {
   for (const corner of corners) {
     if (!corner.image?.naturalWidth) continue;
     const bespoke = qualifyingArt[corner.value];
-    const width = canvas.width * (mobile && bespoke ? .55 : .4);
+    const width = canvas.width * (bespoke && (mobile || !isQualifying) ? .55 : .4);
     const height = width * corner.image.naturalHeight / corner.image.naturalWidth;
     const top = bespoke ? footY - height * (900 / 1024) : canvas.height * corner.y - height / 2;
     const x = mobile ? (corner.value === 'red' ? .28 : .72) : corner.x;
@@ -341,6 +342,8 @@ function renderVotes() {
         ' (' + votes.length + (votes.length === 1 ? ' judge)' : ' judges)')
       : 'No judge votes yet.'
     : '';
+  byId('voteHistory').hidden = !votes.length && !entries().length;
+  byId('nextSteps').hidden = !votes.length;
   byId('votes').replaceChildren(...votes.map(vote => {
     const row = document.createElement('li');
     const text = document.createElement('p');
@@ -363,7 +366,7 @@ function editVote(vote, draft = vote, rejectedKey = null) {
   byId('submitBtn').textContent = 'SAVE CORRECTION';
   byId('cancelEdit').hidden = false;
   setArtwork();
-  radios[0].focus();
+  radios.find(r=>r.checked)?.focus({preventScroll:true});
 }
 
 async function load(code, fresh = true) {
@@ -449,6 +452,7 @@ function entries() {
 }
 
 function renderQueue(pending = entries()) {
+  if (!isQualifying && !isPlayground) byId('voteHistory').hidden = !pending.length && !battle?.votes?.length;
   if (isQualifying) byId('voteHistory').hidden = !pending.some(entry => entry.rejected) && !byId('voteStatus').textContent.startsWith('Pending votes');
   byId('outbox').replaceChildren(...pending.map(({key, operation, rejected}) => {
     const row = document.createElement('li');
@@ -482,7 +486,7 @@ function renderQueue(pending = entries()) {
 }
 
 function enqueue(action, vote, winner, tastingNotes, rejectedKey = null) {
-  if (!battle) return false;
+  if (!battle || isPlayground) return false;
   try {
     if (vote && entries().some(entry => !entry.rejected && entry.operation.code === battle.code &&
         entry.operation.judgeId === vote.judge_id)) {
@@ -510,7 +514,7 @@ function enqueue(action, vote, winner, tastingNotes, rejectedKey = null) {
 }
 
 async function flush() {
-  if (flushing) return;
+  if (flushing || isPlayground) return;
   flushing = true;
   clearTimeout(retryTimer);
   let retry = false;
@@ -614,6 +618,7 @@ byId('judgeForm').onsubmit = event => {
   event.preventDefault();
   const selected = radios.find(radio => radio.checked);
   if (!selected) return;
+  if (isPlayground) { celebrateVote({label:corners.find(c=>c.value===selected.value).select.value}); byId('nextPair').hidden=false; return; }
   if (isQualifying) {
     confirmQualifyingWinner();
     return;
@@ -649,12 +654,15 @@ function updateChampionshipControls() {
   submit.hidden = !ready || !selected;
   submit.dataset.corner = selected?.value || '';
   submit.textContent = selected ? championshipConfirmText(corners.find(c=>c.value===selected.value).select.value) : 'Confirm vote';
-  notes.closest('.tasting-notes').hidden = !ready || !selected;
+  notes.closest('.tasting-notes').hidden = isPlayground || !ready || !selected;
   for (const corner of corners) if (corner.card) corner.card.element.classList.toggle('selected', selected?.value === corner.value);
 }
 function initialiseChampionship() {
   document.body.classList.add('championship');
   initialiseFighterCards();
+  const stage = document.createElement('div'); stage.className='championship-stage';
+  const ring = canvas.closest('.ring'); ring.before(stage); stage.append(ring,byId('judgeForm'));
+  byId('anotherTaster').onclick=()=>{clearForm(); stage.scrollIntoView({block:'start',behavior:'smooth'});};
   for (const corner of corners) corner.card.element.addEventListener('click', event => {
     if (!event.target.closest('input')) selectQualifyingWinner(corner.value);
   });
@@ -797,11 +805,18 @@ if (isQualifying) {
   nextPair.onclick = loadQualifyingPair;
   initialiseVoteDock();
   void loadQualifyingPair();
+} else if (isPlayground) {
+  initialiseChampionship();
+  document.body.classList.add('playground');
+  byId('qualifyingHeading').hidden=false; byId('qualifyingHeading').textContent='Playground — just for fun';
+  byId('voteCelebration').querySelector('strong').textContent='Victory!';
+  const drawPair=()=>{ const pool=[...verifiedCandidates]; const red=pool.splice(Math.floor(Math.random()*pool.length),1)[0]; const white=pool[Math.floor(Math.random()*pool.length)]; battle={pair:{red:red.name,white:white.name},votes:[]}; qualifyingArt={red:red.id,white:white.id}; byId('judgeControls').disabled=false; clearForm(); setPair(battle.pair,false); nextPair.hidden=true; byId('battleStatus').textContent='Choose your winner. Nothing is recorded.'; };
+  nextPair.textContent='Next battle'; nextPair.onclick=drawPair; drawPair();
 } else {
   initialiseChampionship();
   byId('loadBattle').hidden = false;
   byId('verifyControls').hidden = false;
-  byId('voteHistory').hidden = false;
+  byId('voteHistory').hidden = true;
   document.body.classList.add('awaiting-verification');
   const link=parseFightLink(location.search,location.hash);
   const initialCode=link.code;
