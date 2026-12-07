@@ -1,3 +1,4 @@
+import { championshipPage } from './championship-page.js';
 import { battle } from './battle.js';
 import { trialDatabase } from './trial-db.mjs';
 import { qualifying, qualifyingEnabled } from './qualifying.js';
@@ -23,6 +24,7 @@ export default {
     const url = new URL(request.url);
     const {pathname: path} = url;
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (path === '/championship-preview/' || path === '/championship-preview') return championshipPage(request, env);
     // Holding mode closes all public judging endpoints, without deleting any votes.
     // Admin reporting and health checks stay available.
     if (env.SITE_MODE === 'holding') {

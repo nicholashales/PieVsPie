@@ -12,7 +12,7 @@ export async function startWorker({practice = false, admin = true, persist, migr
     host: '127.0.0.1',
     modules: [
       'tests/fixture-worker.mjs', 'worker.js', 'battle.js', 'qualifying.js', 'qualifying-roster.mjs', 'roster.mjs', 'rules-page.js',
-      'admin.js','integrity-admin.js','vote-identity.js','trial-db.mjs','holding-page.js', 'standings.js', 'test-page.js', 'functions/api/results.js', 'functions/api/health.js'
+      'admin.js','championship-page.js','championship-replay.js','integrity-admin.js','vote-identity.js','trial-db.mjs','holding-page.js', 'standings.js', 'test-page.js', 'functions/api/results.js', 'functions/api/health.js'
     ].map(path => ({type: 'ESModule', path})),
     cf: false,
     compatibilityDate: config.compatibility_date,
@@ -42,6 +42,7 @@ export async function startWorker({practice = false, admin = true, persist, migr
         query: {sql, args},
         bind: (...values) => prepare(sql, values),
         run: async () => (await batch([prepare(sql, args)]))[0],
+        all: async () => (await batch([prepare(sql,args)]))[0],
         first: async () => (await batch([prepare(sql, args)]))[0].results[0] ?? null
       };
     }

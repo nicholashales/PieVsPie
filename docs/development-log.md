@@ -51,3 +51,48 @@ Started from the owner handover on `2026-codex-development` (`daec026`), based o
 Registered votes now record the proof the server accepted and pseudonymous browser and network identifiers. Historical operations without evidence display as unknown. The password-protected /admin/integrity page supports filtering, CSV and append-only reasoned moderation in independent official and trial scopes. Six additions from a browser or twelve from a network in ten minutes flag a vote for review. The shared admin credential identifies actions as admin. Optionally bind a stable INTEGRITY_HMAC_KEY of at least 24 characters before launch to decouple network identifiers from ADMIN_PASSWORD rotation.
 
 Built with node build-arena.mjs and ran node --test --test-concurrency=1 tests/*.test.mjs with PVP_CHROMIUM pointing to installed Chrome. All 40 tests passed, including browser restart, corrections, 1,000 submissions, family ballots and exclusion/reinstatement. All 168 private printed token/pair combinations passed local Worker verification. Applied and verified the eleven additive migration objects in the live test database. Before and after counts were eight trial events and zero official events.
+
+## 2026-12-07 — Championship replay preview
+
+Base: actual remote migration branch at 7d40a6829b255a82ccabafaed81fe3a0c5acee47.
+Routes: /championship-preview/ and authenticated /admin/championship-preview.
+No changes to voting handlers, homepage, arena assets, standings.js, or database writes.
+
+Replay is derived on demand from a single consistent D1 query over registered
+official judge events and official moderation events. It backfills existing
+audit history automatically and handles revision edits, removal, restoration
+and exclusion/reinstatement. Same-millisecond events form one time slice
+because the two streams have independent sequences. Trial, qualifying,
+legacy and unregistered battles are excluded. The current frame uses the
+original battleWeights and standings functions. No persistent history table
+was created: live schema inspection is blocked by Cloudflare authentication,
+and the append-only audit log already supplies the history read-only.
+
+Public data is restricted to rounded central quartiles of log strength,
+based on daily snapshots delayed at least 48h after day-end. Requires 20
+rated fighters, 30 scored battles and 20 distinct battles involving at least
+20 distinct fighters in that day's audit slice. No individual paths, IDs,
+names, results, exact times, counts or underlying events are sent to public
+clients. This reduces inference risk but is not a formal differential privacy
+guarantee against an attacker with extensive auxiliary information.
+Admin uses existing Basic authentication and rate limiting, no-store and noindex.
+
+Before deployment: authenticate to the correct Cloudflare account, confirm
+the live Worker and D1 binding, then run the following READ-ONLY query:
+SELECT type,name,sql FROM sqlite_master WHERE name IN
+('registered_fights','judge_events','integrity_actions','counted_judges',
+'btl_history','btl_ratings');
+Do not create a history table speculatively. Check whether existing tables
+have compatible history and compare replay's latest frame with live standings.
+Deploy the preview routing changes only, preserving production bindings,
+settings, secrets and all existing routes. Never deploy using the historical
+test configuration without confirming the current deployment settings.
+
+Local tests: node build-arena.mjs; node --test tests/championship-replay.test.mjs.
+All three passed, including D1 matching current scoring, authentication,
+synthetic edits/removals/moderation, delay and payload checks. Browser checks
+also passed using PVP_CHROME pointing to installed Chrome.
+Live curl checks: homepage redirected to arena and returned 200; both
+pievspie.online/championship-preview/ and pievspie.nhales.workers.dev/championship-preview/
+returned 404. Wrangler whoami reports unauthenticated. No remote writes or
+deployment performed.
