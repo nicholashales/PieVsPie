@@ -60,7 +60,7 @@ export async function applyMigrations(db, names = null) {
   for (const file of files) {
     const sql = (await readFile('migrations/' + file, 'utf8')).replace(/^\s*--.*$/gm, '');
     // These migrations contain simple statements and trigger bodies ending in END;.
-    const statements = sql.trim().split(/;\s*\n(?=\s*(?:CREATE|ALTER|$))/i).filter(s => s.trim());
+    const statements = sql.trim().split(/;\s*\n(?=\s*(?:CREATE|ALTER|INSERT OR IGNORE INTO btl_history|$))/i).filter(s => s.trim());
     await db.batch(statements.map(statement => db.prepare(statement)));
   }
 }

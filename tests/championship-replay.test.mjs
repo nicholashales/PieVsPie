@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replay,publicReplay,auditEvents} from '../championship-replay.js';
+import {replay,publicReplay,auditEvents,storedReplay} from '../championship-replay.js';
 import {standings,battleQuery} from '../standings.js';
 import {chromium} from 'playwright';
 import {startWorker,basic} from './local-worker.mjs';
@@ -33,6 +33,16 @@ test('D1 replay agrees with live scoring and admin route rejects unauthenticated
  await db.prepare("INSERT INTO judge_events(operation_id,code,judge_id,revision,action,winner,created_at) VALUES ('op','SECRET_CODE','SECRET_JUDGE',1,'add','A','2026-12-01T10:00:00.000Z')").run();
  const f=replay(await auditEvents(db)).at(-1);
  assert.deepEqual(f.ratings.map(({rank,...r})=>r),standings((await db.prepare(battleQuery()).all()).results));
+ const [firstRead,secondRead]=await Promise.all([storedReplay(db),storedReplay(db)]);
+ assert.deepEqual(firstRead,secondRead);
+ const saved=await db.prepare('SELECT ratings FROM btl_history').first();
+ assert.deepEqual(JSON.parse(saved.ratings),f.ratings);
+ await db.prepare("INSERT INTO judge_events(operation_id,code,judge_id,revision,action,winner) VALUES ('edit','SECRET_CODE','SECRET_JUDGE',2,'edit','B')").run();
+ await db.prepare("INSERT INTO integrity_actions(scope,code,judge_id,revision,action,reason,batch_id) VALUES ('official','SECRET_CODE','SECRET_JUDGE',2,'exclude','test','batch')").run();
+ const refreshed=await storedReplay(db);
+ assert.deepEqual(refreshed.map(frame=>frame.ratings[0]?.name),['A','B',undefined]);
+ assert.deepEqual(refreshed,await storedReplay(db));
+ assert.equal((await db.prepare('SELECT COUNT(*) n FROM btl_history WHERE ratings IS NOT NULL').first()).n,3);
  const pub=await fetch(base+'/championship-preview/?scope=official&admin=true');
  assert.equal(pub.status,200);
  assert.doesNotMatch(await pub.text(),/SECRET_CODE|SECRET_JUDGE/);
@@ -51,7 +61,7 @@ test('D1 replay agrees with live scoring and admin route rejects unauthenticated
      await page.goto(base+'/admin/championship-preview');
      await page.locator('#details table').first().waitFor();
      assert.deepEqual(errors,[]);
-     assert.match(await page.locator('#details').innerText(),/A/);
+     assert.match(await page.locator('#details').innerText(),/exclude/);
      await page.goto(base+'/championship-preview/');
      assert.equal(await page.getByRole('link',{name:'ENTER THE ARENA →'}).getAttribute('href'),'/arena/');
    }finally{await browser.close()}

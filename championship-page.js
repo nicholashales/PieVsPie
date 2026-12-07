@@ -1,4 +1,4 @@
-import {auditEvents,replay,publicReplay} from './championship-replay.js';
+import {storedReplay,publicFrames} from './championship-replay.js';
 import {qualifyingCandidates} from './qualifying-roster.mjs';
 const headers={'Cache-Control':'no-store','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'"};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,7 +28,7 @@ let timer;slider.oninput=()=>{clearInterval(timer);render()};document.getElement
 export async function championshipPage(request,env,privateView=false){
  if(request.method!=='GET')return new Response('Method not allowed',{status:405,headers});
  let frames;
- try {const events=await auditEvents(env.DB);frames=privateView?replay(events):publicReplay(events);}catch{return new Response('Championship replay temporarily unavailable',{status:503,headers});}
+ try {const history=await storedReplay(env.DB);frames=privateView?history:publicFrames(history);}catch{return new Response('Championship replay temporarily unavailable',{status:503,headers});}
  return page(`${privateView?'<p><a href="/admin/standings">← Admin standings</a> · CONFIDENTIAL — organiser only</p>':'<section class="card meet"><p class="tag">MINCE MEET</p><h2>Two pies. One winner.</h2><p>Ready to judge? Your Mince Meet card is your ticket.</p><a class="button" href="/arena/">ENTER THE ARENA →</a></section>'}
 <section class="card"><p class="tag">${privateView?'PRIVATE CHAMPIONSHIP HISTORY':'THE RACE FOR THE CRUST'}</p><h2>Championship replay</h2><p>${privateView?'Regularised BTL scores after every accepted voting action. The full history is retained, including actions sharing a timestamp.':'Blind tasting protected. Coarse daily rating bands are released at least 48 hours after the day ends and only when enough results are available. No individual fighter tracks.'}</p>${graph(frames,privateView)}<small>UK time · winter dawn/dusk bands are approximate (08:00–16:00). Midnight separators.</small></section>`);
 }
