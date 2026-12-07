@@ -28,19 +28,19 @@ test('public release strips every identifier and exact detail, delayed and thres
 test('D1 replay agrees with live scoring and admin route rejects unauthenticated requests',async()=>{
  const {worker,db,base}=await startWorker({});
  try{
- await db.prepare("INSERT INTO registered_fights(fight_code,red_fighter,white_fighter) VALUES ('SECRET_CODE','A','B')").run();
- await db.prepare("INSERT INTO battle_pairs VALUES ('SECRET_CODE','A','B')").run();
- await db.prepare("INSERT INTO judge_events(operation_id,code,judge_id,revision,action,winner,created_at) VALUES ('op','SECRET_CODE','SECRET_JUDGE',1,'add','A','2026-12-01T10:00:00.000Z')").run();
+ await db.prepare("INSERT INTO registered_fights(fight_code,red_fighter,white_fighter) VALUES ('SECRET_CODE','Alan Star','Billie Pieper')").run();
+ await db.prepare("INSERT INTO battle_pairs VALUES ('SECRET_CODE','Alan Star','Billie Pieper')").run();
+ await db.prepare("INSERT INTO judge_events(operation_id,code,judge_id,revision,action,winner,created_at) VALUES ('op','SECRET_CODE','SECRET_JUDGE',1,'add','Alan Star','2026-12-01T10:00:00.000Z')").run();
  const f=replay(await auditEvents(db)).at(-1);
  assert.deepEqual(f.ratings.map(({rank,...r})=>r),standings((await db.prepare(battleQuery()).all()).results));
  const [firstRead,secondRead]=await Promise.all([storedReplay(db),storedReplay(db)]);
  assert.deepEqual(firstRead,secondRead);
  const saved=await db.prepare('SELECT ratings FROM btl_history').first();
  assert.deepEqual(JSON.parse(saved.ratings),f.ratings);
- await db.prepare("INSERT INTO judge_events(operation_id,code,judge_id,revision,action,winner) VALUES ('edit','SECRET_CODE','SECRET_JUDGE',2,'edit','B')").run();
+ await db.prepare("INSERT INTO judge_events(operation_id,code,judge_id,revision,action,winner) VALUES ('edit','SECRET_CODE','SECRET_JUDGE',2,'edit','Billie Pieper')").run();
  await db.prepare("INSERT INTO integrity_actions(scope,code,judge_id,revision,action,reason,batch_id) VALUES ('official','SECRET_CODE','SECRET_JUDGE',2,'exclude','test','batch')").run();
  const refreshed=await storedReplay(db);
- assert.deepEqual(refreshed.map(frame=>frame.ratings[0]?.name),['A','B',undefined]);
+ assert.deepEqual(refreshed.map(frame=>frame.ratings[0]?.name),['Alan Star','Billie Pieper',undefined]);
  assert.deepEqual(refreshed,await storedReplay(db));
  assert.equal((await db.prepare('SELECT COUNT(*) n FROM btl_history WHERE ratings IS NOT NULL').first()).n,3);
  const pub=await fetch(base+'/championship-preview/?scope=official&admin=true');
@@ -58,12 +58,17 @@ test('D1 replay agrees with live scoring and admin route rejects unauthenticated
    try{
      const page=await browser.newPage({httpCredentials:{username:'admin',password:'local-only-test-password-123'}});
      const errors=[];page.on('pageerror',e=>errors.push(e.message));
-     await page.goto(base+'/admin/championship-preview');
+     await page.goto(base+'/admin/championship-replay');
      await page.locator('#details table').first().waitFor({timeout:5000});
      assert.deepEqual(errors,[]);
      assert.match(await page.locator('#details').innerText(),/exclude/);
      assert.ok(await page.locator('#chart').evaluate(el=>el.clientHeight>=460));
+     assert.equal(await page.locator('#chart image').count(),2);
+     const portraitURL=await page.locator('#chart image').first().getAttribute('href');
+     assert.equal((await page.request.get(base+portraitURL)).status(),200);
+     await page.locator('#speed').selectOption('.5');
      await page.locator('#play').click();
+     await page.locator('#speed').selectOption('2');
      await page.waitForFunction(()=>Number(document.querySelector('#position').value)>0);
      await page.locator('#play').click();
      assert.equal(await page.locator('#play').innerText(),'Play');

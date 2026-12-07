@@ -81,7 +81,7 @@ function report({path, fields, rows, page, scope, practice, paged, message}) {
     const value = row[key];
     return '<td>' + esc(typeof value === 'number' && !Number.isInteger(value) ? value.toFixed(4) : value) + '</td>';
   }).join('') + (restore ? '<td>' + restoreForm(row) + '</td>' : '') + '</tr>').join('');
-  const nav = Object.entries(reports).map(([url, label]) => '<a href="' + url +
+  const nav = '<a href="/admin/championship-replay">Championship replay</a>' + Object.entries(reports).map(([url, label]) => '<a href="' + url +
     (url !== '/admin' && scope === 'demo' ? '?scope=demo' : '') + '">' + label + '</a>').join('');
   const scopes = path === '/admin' ? '<a href="/admin">All legacy</a><a href="/admin?scope=practice">Arena practice</a><a href="/admin?scope=load">Load tests</a>' :
     practice && !qualifying ? '<a href="' + path + '">Registered battles</a><a href="' + path + '?scope=demo">Demo battles</a>' : '';
@@ -173,7 +173,7 @@ export async function admin(request, env) {
       return new Response('Authentication required', {status: 401,
         headers: {...headers, 'WWW-Authenticate': 'Basic realm="Pie vs Pie admin", charset="UTF-8"'}});
     }
-    if (url.pathname === '/admin/championship-preview') return championshipPage(request, env, true);
+    if (['/admin/championship-preview','/admin/championship-replay','/admin/championship-replay/'].includes(url.pathname)) return championshipPage(request, env, true);
     if (path === '/admin/integrity') return await integrityAdmin(request,env,{html,plain,esc,download});
     if (url.pathname === '/admin/restore') {
       return request.method === 'POST' ? await restore(request, env) : plain('Method not allowed', 405);

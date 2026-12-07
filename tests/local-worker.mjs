@@ -12,14 +12,14 @@ export async function startWorker({practice = false, admin = true, persist, migr
     host: '127.0.0.1',
     modules: [
       'tests/fixture-worker.mjs', 'worker.js', 'battle.js', 'qualifying.js', 'qualifying-roster.mjs', 'roster.mjs', 'rules-page.js',
-      'admin.js','championship-page.js','championship-replay.js','integrity-admin.js','vote-identity.js','trial-db.mjs','holding-page.js', 'standings.js', 'test-page.js', 'functions/api/results.js', 'functions/api/health.js'
+      'admin.js','replay-portraits.js','championship-page.js','championship-replay.js','integrity-admin.js','vote-identity.js','trial-db.mjs','holding-page.js', 'standings.js', 'test-page.js', 'functions/api/results.js', 'functions/api/health.js'
     ].map(path => ({type: 'ESModule', path})),
     cf: false,
     compatibilityDate: config.compatibility_date,
     assets: {directory: 'arena-assets', binding: 'ASSETS', routerConfig: {has_user_worker: true, invoke_user_worker_ahead_of_assets: true}},
     d1Databases: {DB: 'local-tests-only'},
     resourcePersistencePath: persist,
-    bindings: {...(admin ? {ADMIN_PASSWORD: password} : {}), ENABLE_PRACTICE: String(practice), LOCAL_TEST_TOKEN: token,
+    bindings: {ENABLE_CHAMPIONSHIP_PREVIEW:"true",...(admin ? {ADMIN_PASSWORD: password} : {}), ENABLE_PRACTICE: String(practice), LOCAL_TEST_TOKEN: token,
       ...(trial ? {SITE_MODE:"test"} : {}),
       ...(qualifying ? {SITE_MODE: 'qualifying', QUALIFYING_SIGNING_KEY: signingKey} : {})},
     ratelimits: {BATTLE_RATE_LIMITER:{namespace_id:'1002',simple:{limit:30,period:60}}, ADMIN_RATE_LIMITER: {namespace_id: '1001', simple: {limit: 10, period: 60}}}

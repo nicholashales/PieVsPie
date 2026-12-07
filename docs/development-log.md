@@ -124,3 +124,16 @@ show the last recorded action. Previous and next controls select exact snapshots
 including same-time actions. Chart height scales with the viewport from 460 to
 800 pixels. The local Chrome replay regression passed, including chart height,
 play, pause and stepping.
+
+### Live admin replay with moving portraits
+
+The protected /admin/championship-replay page is linked from the admin reports.
+Portrait positions use the time-interpolated log scores. The speed selector
+ranges from 0.25× to 8× and can change during playback. Fighter art is cropped
+from existing sprites and missing art uses initials.
+
+Twenty local replay, private inventory, holding-mode and voting tests passed,
+including the Chrome replay test. Production version 2ae5eb15-327e-4acb-a33b-13bb364931bb
+was deployed at 100%. The live admin URL challenged anonymous access, a portrait
+asset returned 200 and the live arena HTML matched its pre-release copy. The
+public replay is enabled only on the separate preview deployment.

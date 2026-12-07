@@ -1,4 +1,5 @@
 import {storedReplay,publicFrames} from './championship-replay.js';
+import {portraits} from './replay-portraits.js';
 import {qualifyingCandidates} from './qualifying-roster.mjs';
 const headers={'Cache-Control':'no-store','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'"};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7,10 +8,10 @@ function page(body){return new Response(`<!doctype html><html lang="en"><meta ch
 const safeJSON=x=>JSON.stringify(x).replace(/</g,'\\u003c');
 function graph(frames, privateView){
   if(!frames.length)return '<p role="status">Not enough eligible history yet. Check back later.</p>';
-  return `<svg id="chart"  role="img" aria-label="${privateView?'Named fighter trajectories':'Delayed aggregate rating bands'}"></svg><div class="legend">${privateView?'Named fighter log-strengths':'<span>● Lower quartile</span><span>● Median</span><span>● Upper quartile</span>'}</div><label>Replay position <input id="position" type="range" min="0" step="1"></label><button id="play">Replay championship</button> <button id="previous" aria-label="Previous snapshot">‹</button> <button id="next" aria-label="Next snapshot">›</button> <strong id="stamp"></strong><div id="details" class="table"></div>
+  return `<svg id="chart"  role="img" aria-label="${privateView?'Named fighter trajectories':'Delayed aggregate rating bands'}"></svg><div class="legend">${privateView?'Named fighter log-strengths':'<span>● Lower quartile</span><span>● Median</span><span>● Upper quartile</span>'}</div><label>Replay position <input id="position" type="range" min="0" step="1"></label>${privateView?'<label>Playback speed <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>':''}<button id="play">Replay championship</button> <button id="previous" aria-label="Previous snapshot">‹</button> <button id="next" aria-label="Next snapshot">›</button> <strong id="stamp"></strong><div id="details" class="table"></div>
 <script>
 (()=>{
-const frames=${safeJSON(frames)}, priv=${privateView}, roster=${safeJSON(privateView?qualifyingCandidates:[])}, svg=document.getElementById('chart'), slider=document.getElementById('position'), stamp=document.getElementById('stamp'), details=document.getElementById('details');
+const frames=${safeJSON(frames)}, priv=${privateView}, roster=${safeJSON(privateView?qualifyingCandidates.map(r=>({...r,portrait:portraits[r.id]})):[])}, svg=document.getElementById('chart'), slider=document.getElementById('position'), stamp=document.getElementById('stamp'), details=document.getElementById('details');
 const ns='http://www.w3.org/2000/svg';
 const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const times=frames.map(frame=>Date.parse(priv?frame.time:frame.day+'T00:00:00Z'));
@@ -55,6 +56,9 @@ function layout(){
   const defs=el('defs',{}),clipPath=el('clipPath',{id:'revealed'},defs);
   clip=el('rect',{x:0,y:0,width:0,height},clipPath);
   const trails=el('g',{'clip-path':'url(#revealed)'});
+  const portraitClip=el('clipPath',{id:'portrait-mask'},defs);
+  el('circle',{r:12},portraitClip);
+  const markers=el('g',{});
   heads=names.map((name,j)=>{
     const path=[];let active=false,last;
     for(let i=0;i<frames.length;i++){
@@ -63,7 +67,19 @@ function layout(){
       path.push((active?'L':'M')+x(times[i])+','+y(score));active=true;last=score;
     }
     el('path',{d:path.join(' '),fill:'none',stroke:color(j),'stroke-width':2,'stroke-linejoin':'round'},trails);
-    const head=el('circle',{r:5,fill:color(j),stroke:'#171729','stroke-width':1.5});
+    const head=el('g',{},markers);
+    el('circle',{r:priv?13:5,fill:priv?'#222538':color(j),stroke:color(j),'stroke-width':2},head);
+    if(priv){
+      const fallback=el('text',{'text-anchor':'middle',y:4,fill:'#fff','font-size':10},head,name.split(' ').map(word=>word[0]).slice(0,2).join(''));
+      const portrait=roster.find(row=>row.name===name)?.portrait;
+      if(portrait){
+        const masked=el('g',{'clip-path':'url(#portrait-mask)'},head);
+        const scale=24/portrait.size;
+        const img=el('image',{x:-12-portrait.x*scale,y:-12-portrait.y*scale,width:portrait.width*scale,height:portrait.height*scale},masked);
+        img.addEventListener('load',()=>fallback.setAttribute('visibility','hidden'));
+        img.setAttribute('href',portrait.url);
+      }
+    }
     el('title',{},head,name);return head;
   });
   cursor=el('line',{y1:top,y2:height-bottom,stroke:'#fff',opacity:.4,'pointer-events':'none'});
@@ -84,7 +100,7 @@ function paint(time,selected=atTime(time)){
     head.style.display=a===undefined?'none':'';
     if(a===undefined)return;
     const b=values[index+1]?.get(name)??a;
-    head.setAttribute('cx',px);head.setAttribute('cy',y(a+(b-a)*fraction));
+    head.setAttribute('transform','translate('+px+' '+y(a+(b-a)*fraction)+')');
   });
   slider.value=Math.round(time-start);
   stamp.textContent=(priv?'Action '+(index+1)+' of '+frames.length+' · ':'')+fmt.format(time);
@@ -103,10 +119,12 @@ play.disabled=!span;
 play.onclick=()=>{
   if(animation){pause();return;}
   if(position>=end)paint(start,0);
-  const origin=position,wallStart=performance.now();
+  let lastTick=performance.now();
   play.textContent='Pause';
   function tick(now){
-    const time=Math.min(end,origin+(now-wallStart)*span/60000);
+    const rate=Number(document.getElementById('speed')?.value??1);
+    const time=Math.min(end,position+Math.max(0,now-lastTick)*span*rate/60000);
+    lastTick=now;
     paint(time);
     if(time>=end){pause();return;}
     animation=requestAnimationFrame(tick);
@@ -122,5 +140,5 @@ export async function championshipPage(request,env,privateView=false){
  let frames;
  try {const history=await storedReplay(env.DB);frames=privateView?history:publicFrames(history);}catch{return new Response('Championship replay temporarily unavailable',{status:503,headers});}
  return page(`${privateView?'<p><a href="/admin/standings">← Admin standings</a> · CONFIDENTIAL — organiser only</p>':'<section class="card meet"><p class="tag">MINCE MEET</p><h2>Two pies. One winner.</h2><p>Ready to judge? Your Mince Meet card is your ticket.</p><a class="button" href="/arena/">ENTER THE ARENA →</a></section>'}
-<section class="card"><p class="tag">${privateView?'PRIVATE CHAMPIONSHIP HISTORY':'THE RACE FOR THE CRUST'}</p><h2>Championship replay</h2><p>${privateView?'One minute of playback spans the championship timeline. The dots glide between recorded scores. Use the arrows to inspect each action, including votes at the same instant.':'Blind tasting protected. Coarse daily rating bands are released at least 48 hours after the day ends and only when enough results are available. No individual fighter tracks.'}</p>${graph(frames,privateView)}<small>UK time · winter dawn/dusk bands are approximate (08:00–16:00). Midnight separators.</small></section>`);
+<section class="card"><p class="tag">${privateView?'PRIVATE CHAMPIONSHIP HISTORY':'THE RACE FOR THE CRUST'}</p><h2>Championship replay</h2><p>${privateView?'At 1× speed the race lasts one minute. Fighter portraits follow their recorded scores. Use the arrows to inspect each action, including votes at the same instant.':'Blind tasting protected. Coarse daily rating bands are released at least 48 hours after the day ends and only when enough results are available. No individual fighter tracks.'}</p>${graph(frames,privateView)}<small>UK time · winter dawn/dusk bands are approximate (08:00–16:00). Midnight separators.</small></section>`);
 }
