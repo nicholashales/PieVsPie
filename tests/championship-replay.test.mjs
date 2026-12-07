@@ -59,9 +59,18 @@ test('D1 replay agrees with live scoring and admin route rejects unauthenticated
      const page=await browser.newPage({httpCredentials:{username:'admin',password:'local-only-test-password-123'}});
      const errors=[];page.on('pageerror',e=>errors.push(e.message));
      await page.goto(base+'/admin/championship-preview');
-     await page.locator('#details table').first().waitFor();
+     await page.locator('#details table').first().waitFor({timeout:5000});
      assert.deepEqual(errors,[]);
      assert.match(await page.locator('#details').innerText(),/exclude/);
+     assert.ok(await page.locator('#chart').evaluate(el=>el.clientHeight>=460));
+     await page.locator('#play').click();
+     await page.waitForFunction(()=>Number(document.querySelector('#position').value)>0);
+     await page.locator('#play').click();
+     assert.equal(await page.locator('#play').innerText(),'Play');
+     const progress=await page.locator('#position').evaluate(el=>Number(el.value)/Number(el.max));
+     assert.ok(progress>0&&progress<0.1);
+     await page.locator('#next').click();
+     assert.match(await page.locator('#stamp').innerText(),/Action 2/);
      await page.goto(base+'/championship-preview/');
      assert.equal(await page.getByRole('link',{name:'ENTER THE ARENA →'}).getAttribute('href'),'/arena/');
    }finally{await browser.close()}

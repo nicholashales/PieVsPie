@@ -114,3 +114,13 @@ and installed Chrome rendering check passed after this refinement.
 Live D1 migration 0011 creates one btl_history row per accepted official vote or moderation action. The database inserts the history row with the audit event. A dedicated scheduled Worker fills pending ratings and battle weights every minute. A replay request can also fill pending rows. Completed frames are read from D1. Concurrent writers use conditional updates. Historical ties across audit streams use the documented vote-first order. New frames follow database insertion order.
 
 The live backfill completed with 41 snapshots, 821 fighter ratings and zero pending rows. All 28 current ranks agreed with the official standings. The maximum absolute BTL difference in an independent Node calculation was 1.78e-15. The hosted public preview returned 200 and the admin route required authentication. Synthetic regression checks used node --test tests/championship-replay.test.mjs.
+
+### Uniform-time championship replay
+
+Playback covers the available timeline in 60 seconds at a constant clock rate.
+The chart draws its paths through every available snapshot and reveals the paths
+at screen refresh rate. Moving dots interpolate between scores, while the tables
+show the last recorded action. Previous and next controls select exact snapshots,
+including same-time actions. Chart height scales with the viewport from 460 to
+800 pixels. The local Chrome replay regression passed, including chart height,
+play, pause and stepping.
