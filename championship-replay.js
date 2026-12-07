@@ -12,16 +12,17 @@ export async function auditEvents(db) {
       a.reason,b.red_fighter,b.white_fighter,a.batch_id
     FROM integrity_actions a JOIN registered_fights b ON b.fight_code=a.code
     WHERE a.scope='official'
-    ORDER BY 3,1,2 LIMIT 10001
+    ORDER BY 3,1 DESC,2 LIMIT 10001
   `).all();
   if(results.length>10000) throw new Error('Replay audit limit exceeded');
   return results;
 }
 const key = e => JSON.stringify([e.code,e.judge_id]);
 
-// Millisecond ties spanning the two independent sequences cannot be ordered
-// uniquely. Treat them as one atomic time slice, keeping sequence order within
-// each stream. Moderation applies to the judge across revisions, as in D1.
+// Every accepted vote gets its own frame, even if several share a timestamp.
+// Separate moderation and vote sequences have no common ordering; ties use
+// vote-first then sequence order. A moderation batch is one atomic action.
+// Moderation applies to the judge across revisions, as in D1.
 export function replay(events, {daily=false}={}) {
   const votes=new Map(), excluded=new Set(), pairs=new Map(), frames=[];
   let index=0;
@@ -29,6 +30,7 @@ export function replay(events, {daily=false}={}) {
     const time=events[index].created_at;
     const day=time.slice(0,10);
     const group=[];
+    const first=events[index];
     do {
       const e=events[index++];
       group.push(e);
@@ -37,7 +39,7 @@ export function replay(events, {daily=false}={}) {
         if(!votes.has(key(e)) || votes.get(key(e)).revision<e.revision) votes.set(key(e),e);
       } else if(e.action==='exclude') excluded.add(key(e));
       else excluded.delete(key(e));
-    } while(index<events.length && (daily?events[index].created_at.slice(0,10)===day:events[index].created_at===time));
+    } while(index<events.length && (daily?events[index].created_at.slice(0,10)===day:first.kind==='moderation'&&first.batch!=null&&events[index].kind==='moderation'&&events[index].batch===first.batch));
     const rows=[...pairs.values()].map(p=>({...p}));
     const byCode=new Map(rows.map(p=>[p.code,p]));
     for(const [k,v] of votes) {
@@ -47,7 +49,7 @@ export function replay(events, {daily=false}={}) {
       else if(v.winner===p.white) p.white_votes++;
     }
     const weights=battleWeights(rows).filter(p=>p.total_weight);
-    frames.push({time:daily?day:time,ratings:standings(weights).map((r,i)=>({...r,rank:i+1})),weights,
+    frames.push({time:daily?day:time,eventNumber:index,ratings:standings(weights).map((r,i)=>({...r,rank:i+1})),weights,
       events:group});
   }
   return frames;

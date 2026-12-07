@@ -96,3 +96,15 @@ Live curl checks: homepage redirected to arena and returned 200; both
 pievspie.online/championship-preview/ and pievspie.nhales.workers.dev/championship-preview/
 returned 404. Wrangler whoami reports unauthenticated. No remote writes or
 deployment performed.
+
+### Event-level replay refinement
+
+Every accepted official judge action now produces a separate full-precision
+BTL frame, including same-millisecond concurrent votes (ordered by audit
+sequence). Multi-vote moderation batches remain atomic. The immutable
+audit log is the durable source of truth; snapshots are deterministically
+reconstructed on demand, without changing the voting transaction or
+duplicating stored ratings. The private player shows the action counter
+and uses faster playback. The public release remains a separate privacy
+projection; grouping never removes source events. The three replay tests
+and installed Chrome rendering check passed after this refinement.

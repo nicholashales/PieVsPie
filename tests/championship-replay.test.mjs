@@ -12,7 +12,9 @@ test('weighted edits, removal, restore, moderation and simultaneous events',()=>
  assert.deepEqual(f.map(x=>x.weights[0].red_weight),[1,.5,0,0,.5,1,.5]);
  assert.deepEqual(f.at(-1).ratings.map(({rank,...r})=>r),standings([{code:'private-code',red:'A',white:'B',red_votes:1,white_votes:1}]));
  events[1].created_at=events[0].created_at;
- assert.equal(replay(events).length,6);
+ assert.equal(replay(events).length,7);
+ assert.equal(replay(events)[0].time,replay(events)[1].time);
+ assert.deepEqual(replay(events).map(f=>f.eventNumber),[1,2,3,4,5,6,7]);
 });
 test('public release strips every identifier and exact detail, delayed and thresholded',()=>{
  const events=Array.from({length:40},(_,i)=>({...event(i+1,'SECRET_CODE_'+i,'SECRET_JUDGE_'+i),red:'SECRET_FIGHTER_'+i%20,white:'SECRET_FIGHTER_'+(i+1)%20,winner:'SECRET_FIGHTER_'+i%20}));
