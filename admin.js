@@ -69,14 +69,14 @@ function restoreForm(row) {
     '<button>Restore this revision</button></form>';
 }
 
-function report({path, fields, rows, page, scope, practice, paged, message}) {
+function report({path, fields, rows, page, scope, practice, paged, message, privateProducts = false}) {
   const qualifying = path.startsWith('/admin/qualifying');
   const restore = path === '/admin/audit';
   const query = scope ? '?scope=' + scope : '';
   const pageUrl = n => path + query + (query ? '&amp;' : '?') + 'page=' + n;
   const csvPath = path === '/admin' ? '/admin/results.csv' : path + '.csv';
   const shown = paged ? rows.slice(0, 100) : rows;
-  const headings = fields.map(key => '<th scope="col">' + esc(key) + '</th>').join('');
+  const headings = fields.map(key => '<th scope="col">' + esc(key === 'product_name' ? 'Actual pie' : key) + '</th>').join('');
   const content = shown.map(row => '<tr>' + fields.map(key => {
     const value = row[key];
     return '<td>' + esc(typeof value === 'number' && !Number.isInteger(value) ? value.toFixed(4) : value) + '</td>';
@@ -85,18 +85,51 @@ function report({path, fields, rows, page, scope, practice, paged, message}) {
     (url !== '/admin' && scope === 'demo' ? '?scope=demo' : '') + '">' + label + '</a>').join('');
   const scopes = path === '/admin' ? '<a href="/admin">All legacy</a><a href="/admin?scope=practice">Arena practice</a><a href="/admin?scope=load">Load tests</a>' :
     practice && !qualifying ? '<a href="' + path + '">Registered battles</a><a href="' + path + '?scope=demo">Demo battles</a>' : '';
-  return html(`<!doctype html><html lang="en"><meta charset="utf-8">
+  const response = html(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Pie vs Pie admin</title>
 <style>body{background:#1a1a2e;color:#f4e4c1;font:16px Arial;padding:16px}a{color:#f4e4c1;margin-right:12px}
 .table{overflow:auto}table{border-collapse:collapse;background:#f4e4c1;color:#1a1a2e;width:100%}
 td,th{padding:10px;border-bottom:1px solid #aaa;text-align:left;overflow-wrap:anywhere}th{background:#a00000;color:white}</style>
 <h1>PIE VS PIE — ${reports[path]}</h1><nav>${nav}</nav>
+${privateProducts ? '<p><strong>TOP SECRET — Organiser only.</strong> Actual pie identities are visible on this page only. The CSV does not include them.</p>' : ''}
 <p>${scopes}<a href="${csvPath + query}">Download CSV</a></p>${message ? '<p role="status">' + esc(message) + '</p>' : ''}
 <p>${path === '/admin' ? 'Historical and synthetic legacy results' : qualifying ? 'Qualifying Session' : scope === 'demo' ? 'Demo battles' : 'Registered battles'}
 ${paged ? ' · Page ' + page : ''}</p>
 <div class="table"><table><thead><tr>${headings}${restore ? '<th scope="col">Action</th>' : ''}</tr></thead>
 <tbody>${content}</tbody></table></div><p>${paged && page > 1 ? '<a href="' + pageUrl(page - 1) + '">Previous</a>' : ''}
 ${paged && rows.length > 100 ? '<a href="' + pageUrl(page + 1) + '">Next</a>' : ''}</p></html>`);
+  if (privateProducts) response.headers.set('Referrer-Policy', 'no-referrer');
+  return response;
+}
+
+// Read only after admin authentication; never include actual pie identities in
+// public assets, demo standings, or the existing shareable-format CSV export.
+async function includePrivateProducts(db, rows) {
+  if (!rows.length) return rows;
+  const {results: products} = await db.prepare(
+    'SELECT fighter_id, product_name FROM private_pie_assignments'
+  ).all();
+  const {results: registrations} = await db.prepare(`
+    SELECT f.red_fighter AS name, s.red_id AS fighter_id
+    FROM registered_fights f JOIN mince_meet_security s ON s.fight_code=f.fight_code
+    UNION
+    SELECT f.white_fighter AS name, s.white_id AS fighter_id
+    FROM registered_fights f JOIN mince_meet_security s ON s.fight_code=f.fight_code
+  `).all();
+  const byId = new Map(products.map(({fighter_id, product_name}) => [Number(fighter_id), product_name]));
+  const idsByName = new Map();
+  // Match stable IDs from the roster and permanent card assignments. Conflicting
+  // IDs intentionally show no product rather than an incorrectly revealed one.
+  for (const {name, id} of qualifyingCandidates) idsByName.set(name, new Set([id]));
+  for (const {name, fighter_id} of registrations) {
+    if (!idsByName.has(name)) idsByName.set(name, new Set());
+    idsByName.get(name).add(Number(fighter_id));
+  }
+  return rows.map(row => {
+    const ids = idsByName.get(row.name);
+    const product = ids?.size === 1 ? byId.get([...ids][0]) : undefined;
+    return {...row, product_name: product || 'Not assigned / unverified'};
+  });
 }
 
 // This page is reached only after the existing admin authentication and rate limit.
@@ -211,6 +244,7 @@ export async function admin(request, env) {
     let fields;
     let sql;
     let rows;
+    const privateProducts = path === '/admin/standings' && !csv && scope !== 'demo';
     if (path === '/admin/qualifying') {
       fields = ['id', 'name', 'drawable', 'votes', 'wins', 'losses', 'winPct'];
       rows = await qualifyingStandings(env.DB, await availableCandidates(request, env));
@@ -238,13 +272,17 @@ export async function admin(request, env) {
       const result = await env.DB.prepare(battleQuery(scope === 'demo')).all();
       fields = path === '/admin/weights' ? weightFields : standingsFields;
       rows = path === '/admin/weights' ? battleWeights(result.results) : standings(result.results);
+      if (privateProducts) {
+        fields = ['name', 'product_name', ...standingsFields.slice(1)];
+        rows = await includePrivateProducts(env.DB, rows);
+      }
     }
     if (sql) {
       const result = await env.DB.prepare(sql + ' LIMIT ? OFFSET ?').bind(csv ? 10001 : 101, csv ? 0 : (page - 1) * 100).all();
       rows = result.results;
     }
     if (csv) return download(fields, rows, (scope ? scope + '-' : '') + (path.split('/')[2] ?? 'legacy'));
-    return report({path, fields, rows, page, scope, practice, paged: Boolean(sql),
+    return report({path, fields, rows, page, scope, practice, paged: Boolean(sql), privateProducts,
       message: url.searchParams.has('restored') ? 'Vote restored.' : ''});
   } catch (error) {
     console.error('Admin request failed', error);

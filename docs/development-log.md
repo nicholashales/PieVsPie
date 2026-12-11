@@ -137,3 +137,9 @@ including the Chrome replay test. Production version 2ae5eb15-327e-4acb-a33b-13b
 was deployed at 100%. The live admin URL challenged anonymous access, a portrait
 asset returned 200 and the live arena HTML matched its pre-release copy. The
 public replay is enabled only on the separate preview deployment.
+
+## 2026-12-11 — Confidential product identities in weighted standings
+
+- The authenticated official `/admin/standings` HTML page now displays the product name from `private_pie_assignments` next to each fighter. The fighter's stable roster ID and permanent card registration are used for matching, including historic names. Missing or conflicting mappings are labelled unverified rather than guessed.
+- The lookup is read-only and happens after admin authentication, only on the official HTML report. CSV, demo standings, public endpoints, voting, rating calculations and inventory contents are unchanged. Existing no-store/noindex protections remain; the page adds no-referrer and a confidentiality warning. No real product mappings appear in source control or test fixtures.
+- Local test command: `node --test tests/private-standings.test.mjs tests/private-inventory.test.mjs` — 7/7 passed, including authentication, escaping, alias matching, missing/conflicting IDs, and unchanged CSV.
