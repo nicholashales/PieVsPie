@@ -102,23 +102,39 @@ ${paged && rows.length > 100 ? '<a href="' + pageUrl(page + 1) + '">Next</a>' : 
 // This page is reached only after the existing admin authentication and rate limit.
 async function privateInventory(env) {
   const result = await env.DB.prepare(
-    'SELECT fighter_id, product_name, quantity, website FROM private_pie_assignments ORDER BY inventory_order'
+    'SELECT fighter_id, product_name, quantity, website, pies_per_pack, regular_pack_price, regular_price_per_pie, offer_pack_price, offer_price_per_pie, vegetarian, vegan, allergens, warnings, ingredients, ingredient_source, price_source, verification_notes FROM private_pie_assignments ORDER BY inventory_order'
   ).all();
   const names = new Map(qualifyingCandidates.map(({id, name}) => [id, name]));
   const rows = result.results;
   const total = rows.reduce((sum, row) => sum + row.quantity, 0);
-  function websiteLink(value) {
+  function websiteLink(value, label = "Product website ↗") {
+    if (!value) return "—";
     try {
       const url = new URL(value);
       if (url.protocol === 'https:' && !url.username && !url.password) {
-        return '<a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">Product website ↗</a>';
+        return '<a href="' + esc(url.href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>';
       }
     } catch { /* Do not turn malformed or non-HTTPS values into links. */ }
     return esc(value);
   }
+  const columns = [
+    ['pies_per_pack', 'Pies per pack'], ['regular_pack_price', 'Regular pack price'],
+    ['regular_price_per_pie', 'Regular price per pie'], ['offer_pack_price', 'Offer pack price'],
+    ['offer_price_per_pie', 'Offer price per pie'], ['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'],
+    ['allergens', 'Contains allergens'], ['warnings', 'May contain / other warnings'],
+    ['ingredients', 'Ingredients (grouped)'], ['ingredient_source', 'Ingredient / allergen source'],
+    ['price_source', 'Price source'], ['verification_notes', 'Verification / price notes']
+  ];
+  const headings = columns.map(([, label]) => '<th scope="col">' + esc(label) + '</th>').join('');
+  const details = row => columns.map(([key]) => {
+    const value = row[key];
+    const display = value == null || value === '' ? '—' : key.endsWith('_source') ? websiteLink(value, 'Source ↗') :
+      key.includes('price') && typeof value === 'number' ? '£' + value.toFixed(2) : esc(value);
+    return '<td>' + display + '</td>';
+  }).join('');
   const content = rows.map(row => '<tr><td>' + esc(row.fighter_id) + '</td><td>' +
     esc(names.get(row.fighter_id) ?? 'Unknown fighter') + '</td><td>' + esc(row.product_name) +
-    '</td><td class="quantity">' + esc(row.quantity) + '</td><td>' + websiteLink(row.website) + '</td></tr>').join('');
+    '</td><td class="quantity">' + esc(row.quantity) + '</td><td>' + websiteLink(row.website) + '</td>' + details(row) + '</tr>').join('');
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Pie vs Pie | Private inventory</title>
 <style>body{background:#1a1a2e;color:#f4e4c1;font:16px Arial,sans-serif;padding:20px}a{color:inherit}nav a{margin-right:12px}
@@ -126,12 +142,12 @@ async function privateInventory(env) {
 .metric{padding:12px;background:#f4e4c1;color:#1a1a2e;min-width:110px;border-radius:4px}.metric strong{display:block;font-size:25px}
 .table{overflow:auto}table{border-collapse:collapse;background:#f4e4c1;color:#1a1a2e;width:100%}
 td,th{padding:9px;border-bottom:1px solid #c9bc9f;text-align:left}th{background:#a00000;color:white;white-space:nowrap}
-.quantity{text-align:right;font-variant-numeric:tabular-nums}tbody a{color:#a00000}</style></head><body>
+.quantity{text-align:right;font-variant-numeric:tabular-nums}tbody a{color:#a00000}td{vertical-align:top;min-width:100px}td:nth-child(3),td:nth-child(14),td:nth-child(15),td:nth-child(18){min-width:240px}</style></head><body>
 <h1>PIE VS PIE — Private inventory</h1><nav><a href="/admin/qualifying">Admin reports</a></nav>
-<p class="notice"><strong>CONFIDENTIAL — Organiser only.</strong> Do not share this page with voters before the reveal.</p>
+<p class="notice"><strong>CONFIDENTIAL — Organiser only.</strong> Do not share this page with voters before the reveal. Check original packaging before providing allergen or dietary advice; missing values are not verified.</p>
 <div class="summary"><div class="metric"><strong>${rows.length}</strong>Fighters</div><div class="metric"><strong>${total}</strong>Pies</div>
 <div class="metric"><strong>${Math.floor(total / 2)}</strong>Potential Mince Meets</div></div>
-${rows.length ? '<div class="table"><table><thead><tr><th scope="col">ID</th><th scope="col">Fighter</th><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Website</th></tr></thead><tbody>'+content+'</tbody><tfoot><tr><th colspan="3" scope="row">Total</th><th class="quantity">'+total+'</th><th></th></tr></tfoot></table></div>' : '<p>No private inventory has been imported yet.</p>'}
+${rows.length ? '<div class="table"><table><thead><tr><th scope="col">ID</th><th scope="col">Fighter</th><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Website</th>'+headings+'</tr></thead><tbody>'+content+'</tbody><tfoot><tr><th colspan="3" scope="row">Total</th><th class="quantity">'+total+'</th><th colspan="'+(columns.length+1)+'"></th></tr></tfoot></table></div>' : '<p>No private inventory has been imported yet.</p>'}
 </body></html>`, {headers: {...headers, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer'}});
 }
 
