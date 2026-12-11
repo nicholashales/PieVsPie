@@ -81,7 +81,7 @@ export default {
       headers.set('X-Robots-Tag','noindex');
       return trial ? trialArena(response,headers,request) : new Response(response.body,{status:response.status,headers});
     }
-    if (read && path === '/grand-finale.html') {
+    if (read && (path === '/grand-finale.html' || path === '/grand-finale')) {
       const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);
       headers.set('X-Robots-Tag', 'noindex, nofollow');
