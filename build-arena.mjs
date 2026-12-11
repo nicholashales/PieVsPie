@@ -34,3 +34,5 @@ for (const {id} of qualifyingCandidates) {
   }
 }
 writeFileSync('arena-assets/arena/qualifying-roster.json', JSON.stringify(ready));
+
+copy('grand-finale.html');
