@@ -30,8 +30,19 @@ export default {
     if (env.SITE_MODE === 'holding') {
       if (path === '/admin' || path.startsWith('/admin/')) return admin(request, env);
       if (path === '/api/health' && request.method === 'GET') return onRequestGet({request, env});
-      if (path.startsWith('/api/')) return Response.json({error:'Voting is currently closed. The competition is coming soon.'},{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
-      if (read && path === '/coming-soon/') return new Response(request.method==='HEAD'?null:holdingPage,{headers:{...html,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
+      if (path === '/api/trial-battle') return battle(request, {...env, SITE_MODE:'test', DB:trialDatabase(env.DB)});
+      if (read && path === '/late/') {
+        const response = await env.ASSETS.fetch(new Request(new URL('/arena/',url),request));
+        const headers = new Headers(response.headers);
+        headers.set('Referrer-Policy','no-referrer');
+        headers.set('X-Robots-Tag','noindex');
+        const page = await trialArena(response,headers,request);
+        if (request.method === 'HEAD') return page;
+        return new Response((await page.text()).replace('TEST MODE — Verdicts are recorded for the trial only and will not count.','LATE SUBMISSION — Your vote will not count towards the championship.'),{status:page.status,headers:page.headers});
+      }
+      if (read && (path.startsWith('/arena/') && path !== '/arena/' && path !== '/arena/index.html' || path.startsWith('/images/'))) return env.ASSETS.fetch(request);
+      if (path.startsWith('/api/')) return Response.json({error:'Official voting has closed. Results will be published soon.'},{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
+      if (read && ['/coming-soon/','/','/m','/m/','/arena','/arena/','/arena/index.html'].includes(path)) return new Response(request.method==='HEAD'?null:holdingPage,{headers:{...html,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
       if (read) return new Response(null,{status:302,headers:{Location:'/coming-soon/','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
       return new Response('Voting is closed',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
     }
