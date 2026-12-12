@@ -54,6 +54,10 @@
     .track{height:12px;background:#d3c39f;border-radius:99px;overflow:hidden}.fill{height:100%;background:var(--red)}
     .quote{font-size:1.2rem;font-weight:800;font-style:italic;margin:20px 0;border-top:2px solid #bcaa83;border-bottom:2px solid #bcaa83;padding:18px 0}
     .mini-table{min-width:0;font-size:.86rem}.mini-table th{position:static}.mini-table td:first-child,.mini-table th:first-child{text-align:left;width:auto}
+    .polar-wrap{background:var(--ink);border-radius:12px;padding:12px;overflow:hidden}
+    #price-polar{display:block;width:100%;height:auto;min-height:360px}
+    .polar-legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0;font-size:.88rem}
+    .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:#f4e4c1;border:1px solid #121525}.dot.front{background:var(--gold);border:2px solid var(--red)}
     .mini-table td:nth-last-child(-n+3),.mini-table th:nth-last-child(-n+3){text-align:left}
     .warning{background:#fff3ce;border:2px dashed var(--red);padding:16px;border-radius:10px}
     footer{text-align:center;padding:30px 0 55px;color:var(--muted);font-size:.86rem}
@@ -168,6 +172,21 @@
       <p><strong>Dr Choux is the value champion:</strong> fourth overall at 21p per pie, or 17p on offer.</p>
     </section>
 
+    <section class="card span-12">
+      <div class="kicker">The price-performance polar</div>
+      <h2>Fast pies for less</h2>
+      <p>As in F1, the polar shows where every competitor sits across two performance dimensions: regular price per pie on the horizontal axis and BTL strength on the vertical. The highlighted Pareto front contains the pies that cannot be beaten on both price and performance at once.</p>
+      <div class="polar-wrap">
+        <svg id="price-polar" viewBox="0 0 1000 560" role="img" aria-labelledby="polar-title polar-desc">
+          <title id="polar-title">Price-performance polar for the Pie vs Pie field</title>
+          <desc id="polar-desc">A scatter graph comparing regular price per pie with BTL score. Ariana Gran-dough, Dr Choux and Bruno Marzipan form the Pareto front.</desc>
+        </svg>
+      </div>
+      <div class="polar-legend"><span><i class="dot front"></i>Pareto front</span><span><i class="dot"></i>Other classified pies</span></div>
+      <p><strong>The front:</strong> Ariana Gran-dough at 20p establishes the cheapest competitive baseline; Dr Choux delivers a huge jump in performance for one penny more; Bruno Marzipan is the fastest pie overall while still costing only 42p.</p>
+      <p><small>Regular shelf price used for consistency. Stephen Pie is omitted because no verified price was available.</small></p>
+    </section>
+
     <section class="card span-7">
       <div class="kicker">The judges' notebook</div>
       <h2>What actually won votes?</h2>
@@ -238,6 +257,31 @@
 </main>
 
 <footer>PIE VS PIE 2026 · Blind tasting, weighted decisions and an unreasonable amount of pastry.</footer>
+<script>
+(()=>{
+  const data=[
+    ['C3-Pie0',67,1.4048],['Tom Crust',100,.0784],['Jammy Oliver',100,2.8103],['Dough-a-Lipa',100,.3731],
+    ['Pieyoncé',50,1.3],['Pie-rce Brosnan',50,.4622],['R2-D-Licious',58,1.3667],['Bruno Marzipan',42,10.432],
+    ['Icing Charles',42,1.9984],['Benedict Crumberbatch',50,1.2661],['Camilla Mixing-Bowls',69,.5285],['Piehanna',50,.6838],
+    ['Dr Choux',21,2.9055],['Catherine Tart',33,1.0417],['Kylie Minceogue',33,1.5239],['Crustia Winkleman',54,1.6979],
+    ['Crustin Hoffman',38,.3219],['A-Dough-le',27,.3459],['Dave Grohlling Pin',47,5.0349],['Piegel Mansell',74,2.2837],
+    ['Ariana Gran-dough',20,1.0945],['Crusty Springfield',50,.7793],['Taylor Sift',38,.6107],['Romesh Raisinathan',58,1.3892],
+    ['Dough-lly Parton',20,.3589],['Geri Bakewell',88,1.837],['Victoria Spongeham',88,.7801],['Greggs Davies',23,2.5365],
+    ['Cakey Rosberg',20,.0479],['Jasmin Pieris',29,.9517],['Pyle Walker',20,.6166],['Luke Piewalker',43,.7602]
+  ];
+  const front=new Set(['Ariana Gran-dough','Dr Choux','Bruno Marzipan']);
+  const svg=document.getElementById('price-polar'),ns='http://www.w3.org/2000/svg',left=82,right=38,top=34,bottom=70,w=1000,h=560;
+  const x=p=>left+(p-15)/(105-15)*(w-left-right),y=s=>top+(11-s)/11*(h-top-bottom);
+  const el=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!=null)n.textContent=text;svg.append(n);return n};
+  for(const p of [20,40,60,80,100]){el('line',{x1:x(p),x2:x(p),y1:top,y2:h-bottom,stroke:'#52566d','stroke-dasharray':'4 7'});el('text',{x:x(p),y:h-35,fill:'#f4e4c1','font-size':15,'text-anchor':'middle'},p+'p')}
+  for(const s of [0,2,4,6,8,10]){el('line',{x1:left,x2:w-right,y1:y(s),y2:y(s),stroke:'#52566d','stroke-dasharray':'4 7'});el('text',{x:left-12,y:y(s)+5,fill:'#f4e4c1','font-size':15,'text-anchor':'end'},s)}
+  el('text',{x:(left+w-right)/2,y:h-7,fill:'#f4e4c1','font-size':17,'font-weight':'bold','text-anchor':'middle'},'REGULAR PRICE PER PIE →');
+  const yl=el('text',{x:18,y:(top+h-bottom)/2,fill:'#f4e4c1','font-size':17,'font-weight':'bold','text-anchor':'middle'},'BTL SCORE →');yl.setAttribute('transform','rotate(-90 18 '+((top+h-bottom)/2)+')');
+  const fp=data.filter(d=>front.has(d[0])).sort((a,b)=>a[1]-b[1]);
+  el('polyline',{points:fp.map(d=>x(d[1])+','+y(d[2])).join(' '),fill:'none',stroke:'#ffcc55','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
+  for(const [name,price,score] of data){const isFront=front.has(name),g=document.createElementNS(ns,'g');svg.append(g);const c=document.createElementNS(ns,'circle');for(const [k,v] of Object.entries({cx:x(price),cy:y(score),r:isFront?9:5,fill:isFront?'#ffcc55':'#f4e4c1',stroke:isFront?'#dc143c':'#121525','stroke-width':isFront?4:1,opacity:isFront?1:.72}))c.setAttribute(k,v);const title=document.createElementNS(ns,'title');title.textContent=name+' · '+price+'p · BTL '+score; c.append(title);g.append(c);if(isFront){const t=document.createElementNS(ns,'text');t.setAttribute('x',x(price)+12);t.setAttribute('y',y(score)-12);t.setAttribute('fill','#ffcc55');t.setAttribute('font-size','16');t.setAttribute('font-weight','bold');t.textContent=name;g.append(t)}}
+})();
+</script>
 </body>
 </html>
 
