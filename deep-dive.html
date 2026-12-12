@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="The complete Pie vs Pie 2026 results, rankings, value analysis, upsets and tasting-note trends.">
+  <title>Pie vs Pie 2026 — Results Deep Dive</title>
+  <style>
+    :root{color-scheme:dark;--ink:#121525;--panel:#1a1a2e;--red:#dc143c;--red-dark:#8c0922;--cream:#f4e4c1;--gold:#ffcc55;--blue:#88e6ff;--muted:#d7c6a5}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(circle at 50% 0,#38364b 0,#1a1a2e 34rem,#0e1220 100%);color:var(--cream);font-family:Arial,sans-serif;line-height:1.55}
+    header,main,footer{width:min(1180px,calc(100% - 28px));margin:auto}
+    header{text-align:center;padding:42px 0 20px}
+    .kicker{font-weight:900;letter-spacing:.22em;text-transform:uppercase;font-size:.78rem;color:var(--gold)}
+    h1,h2,h3,.rank,.stat strong{font-family:"Arial Black",Arial,sans-serif;text-transform:uppercase}
+    h1{font-size:clamp(2.6rem,8vw,5.8rem);line-height:.92;letter-spacing:-.055em;margin:.2em 0 .12em;text-shadow:4px 5px 0 var(--red-dark)}
+    h1 span{display:inline-block;color:var(--red);transform:rotate(-5deg);text-shadow:2px 2px 0 var(--cream)}
+    .lede{max-width:760px;margin:18px auto;color:#fff;font-size:clamp(1rem,2vw,1.22rem)}
+    .stamp{font-size:.77rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .card{background:linear-gradient(145deg,#fffdf5,#f4e4c1);color:var(--ink);border:4px solid var(--red);border-radius:16px;box-shadow:0 18px 48px #0007;margin:22px 0;padding:clamp(18px,4vw,36px)}
+    .table-card{padding:0;overflow:hidden}
+    .table-intro{padding:24px 24px 16px}
+    .table-intro h2{margin:0;font-size:clamp(1.55rem,4vw,2.4rem)}
+    .table-intro p{margin:.5rem 0 0}
+    .table-wrap{overflow:auto;max-height:76vh;border-top:3px solid var(--red)}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:920px;font-size:.9rem}
+    th{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--cream);text-align:left;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
+    th,td{padding:11px 12px;border-bottom:1px solid #c8b994;vertical-align:middle}
+    tbody tr:nth-child(even){background:#ead9b5}
+    tbody tr:hover{background:#ffefc9}
+    tbody tr:first-child{background:#ffe5a0;font-weight:900}
+    td:first-child,th:first-child{text-align:center;width:58px}
+    td:nth-last-child(-n+3),th:nth-last-child(-n+3){text-align:right;font-variant-numeric:tabular-nums}
+    .fighter{font-weight:900;white-space:nowrap}
+    .podium{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:12px;margin:28px auto 6px;max-width:900px}
+    .podium figure{margin:0;text-align:center;background:#171a2c;border:2px solid #f4e4c166;border-radius:14px 14px 0 0;padding:12px 8px 0;overflow:hidden}
+    .podium figure:first-child{grid-column:2;grid-row:1;padding-top:16px;border-color:var(--gold)}
+    .podium figure:nth-child(2){grid-column:1;grid-row:1}
+    .podium figure:nth-child(3){grid-column:3;grid-row:1}
+    .podium img{display:block;width:100%;height:clamp(155px,28vw,310px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 10px 8px #0008)}
+    .podium figcaption{font-weight:900;padding:8px 4px 12px}
+    .podium b{color:var(--gold)}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px}
+    .span-7{grid-column:span 7}.span-5{grid-column:span 5}.span-12{grid-column:1/-1}
+    h2{font-size:clamp(1.65rem,4vw,2.7rem);line-height:1.05;margin:.1em 0 .55em}
+    h3{margin:1.4em 0 .35em}
+    p{margin:.7em 0}
+    .callout{border-left:7px solid var(--red);padding:4px 0 4px 18px;font-size:1.12rem}
+    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+    .stat{background:var(--ink);color:var(--cream);border-radius:10px;padding:15px}
+    .stat strong{display:block;color:var(--gold);font-size:1.55rem}
+    .bar{display:grid;grid-template-columns:145px 1fr 54px;gap:9px;align-items:center;margin:10px 0;font-size:.88rem}
+    .track{height:12px;background:#d3c39f;border-radius:99px;overflow:hidden}.fill{height:100%;background:var(--red)}
+    .quote{font-size:1.2rem;font-weight:800;font-style:italic;margin:20px 0;border-top:2px solid #bcaa83;border-bottom:2px solid #bcaa83;padding:18px 0}
+    .mini-table{min-width:0;font-size:.86rem}.mini-table th{position:static}.mini-table td:first-child,.mini-table th:first-child{text-align:left;width:auto}
+    .mini-table td:nth-last-child(-n+3),.mini-table th:nth-last-child(-n+3){text-align:left}
+    .warning{background:#fff3ce;border:2px dashed var(--red);padding:16px;border-radius:10px}
+    footer{text-align:center;padding:30px 0 55px;color:var(--muted);font-size:.86rem}
+    footer a{color:var(--cream)}
+    @media(max-width:780px){
+      header,main,footer{width:min(100% - 18px,1180px)}
+      .grid{display:block}.grid>.card{margin:16px 0}
+      .podium{gap:5px}.podium figure{padding:6px 3px 0}.podium figcaption{font-size:.72rem}
+      .stats{grid-template-columns:1fr 1fr}.bar{grid-template-columns:105px 1fr 44px}
+      .table-wrap{max-height:70vh}th,td{padding:9px 10px}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="kicker">The 2026 Christmas Championship</div>
+  <h1>PIE <span>VS</span> PIE</h1>
+  <p class="lede">The complete results deep dive: every pie ranked, the championship-defining upsets, what the judges valued—and whether spending more actually bought a better mince pie.</p>
+  <div class="stamp">Official weighted standings · voting closed 12 December 2026</div>
+</header>
+
+<main>
+  <section class="card table-card" aria-labelledby="standings-title">
+    <div class="table-intro">
+      <h2 id="standings-title">The full table</h2>
+      <p>All 33 fighters. BTL adjusts for the strength of the opposition; the table is ranked by its full-precision score.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rank</th><th>Fighter</th><th>Actual pie</th><th>Record</th><th>Win rate</th><th>BTL</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="fighter">Bruno Marzipan</td><td>M&amp;S Classic Recipe All Butter Pastry Mince Pies</td><td>9.5–0.5</td><td>95.0%</td><td>10.4320</td></tr>
+          <tr><td>2</td><td class="fighter">Stephen Pie</td><td>Iceland Luxury 6 Butter Mince Pies</td><td>9.5–1.5</td><td>86.4%</td><td>5.4656</td></tr>
+          <tr><td>3</td><td class="fighter">Dave Grohlling Pin</td><td>Exceptional by ASDA Luxury Mince Pies</td><td>10.5–1.5</td><td>87.5%</td><td>5.0349</td></tr>
+          <tr><td>4</td><td class="fighter">Dr Choux</td><td>Tesco Merry Traditional Mince Pies</td><td>7–2</td><td>77.8%</td><td>2.9055</td></tr>
+          <tr><td>5</td><td class="fighter">Jammy Oliver</td><td>Waitrose No.1 Cranberry &amp; Orange Crumble Top Mince Pies</td><td>4.5–2.5</td><td>64.3%</td><td>2.8103</td></tr>
+          <tr><td>6</td><td class="fighter">Greggs Davies</td><td>Aldi Specially Selected All Butter Mince Pies</td><td>9–3</td><td>75.0%</td><td>2.5365</td></tr>
+          <tr><td>7</td><td class="fighter">Piegel Mansell</td><td>Exceptional by ASDA Brown Butter Flavour &amp; Rum Mince Pies</td><td>4–3</td><td>57.1%</td><td>2.2837</td></tr>
+          <tr><td>8</td><td class="fighter">Icing Charles</td><td>M&amp;S Iced Topped Mince Pies</td><td>3–2</td><td>60.0%</td><td>1.9984</td></tr>
+          <tr><td>9</td><td class="fighter">Geri Bakewell</td><td>Sainsbury's Taste the Difference All Butter Pastry Frangipane Mince Pies</td><td>3.5–2.5</td><td>58.3%</td><td>1.8370</td></tr>
+          <tr><td>10</td><td class="fighter">Crustia Winkleman</td><td>Co-op Irresistible All Butter Pastry Luxury Mince Pies</td><td>7.33–3.67</td><td>66.7%</td><td>1.6979</td></tr>
+          <tr><td>11</td><td class="fighter">Kylie Minceogue</td><td>Tesco Plant Chef Mince Pies</td><td>3–3</td><td>50.0%</td><td>1.5239</td></tr>
+          <tr><td>12</td><td class="fighter">C3-Pie0</td><td>Waitrose No.1 Brown Butter Mince Pies with Cognac</td><td>6–4</td><td>60.0%</td><td>1.4048</td></tr>
+          <tr><td>13</td><td class="fighter">Romesh Raisinathan</td><td>Sainsbury's Taste the Difference All Butter Mince Pies</td><td>5–4</td><td>55.6%</td><td>1.3892</td></tr>
+          <tr><td>14</td><td class="fighter">R2-D-Licious</td><td>M&amp;S Collection Six Mince Pies</td><td>7–5</td><td>58.3%</td><td>1.3667</td></tr>
+          <tr><td>15</td><td class="fighter">Pieyoncé</td><td>Waitrose Christmas All Butter Mince Pies</td><td>6–6</td><td>50.0%</td><td>1.3000</td></tr>
+          <tr><td>16</td><td class="fighter">Benedict Crumberbatch</td><td>Mr Kipling Deep Filled Mince Pies</td><td>4.5–5.5</td><td>45.0%</td><td>1.2661</td></tr>
+          <tr><td>17</td><td class="fighter">Ariana Gran-dough</td><td>The Bakery at ASDA Joyous Mince Pies</td><td>5.17–5.83</td><td>47.0%</td><td>1.0945</td></tr>
+          <tr><td>18</td><td class="fighter">Catherine Tart</td><td>Tesco Snowy Mince Pies</td><td>3.5–2.5</td><td>58.3%</td><td>1.0417</td></tr>
+          <tr><td>19</td><td class="fighter">Jasmin Pieris</td><td>Lidl Deluxe All Butter Mince Pies</td><td>4.67–4.33</td><td>51.9%</td><td>0.9517</td></tr>
+          <tr><td>20</td><td class="fighter">Victoria Spongeham</td><td>Sainsbury's Taste the Difference Viennese Whirl Mince Pies with All Butter Pastry</td><td>3.5–4.5</td><td>43.8%</td><td>0.7801</td></tr>
+          <tr><td>21</td><td class="fighter">Crusty Springfield</td><td>Morrisons The Best Deep Filled Mince Pies</td><td>5–7</td><td>41.7%</td><td>0.7793</td></tr>
+          <tr><td>22</td><td class="fighter">Luke Piewalker</td><td>Greggs Sweet Mince Pie</td><td>4–5</td><td>44.4%</td><td>0.7602</td></tr>
+          <tr><td>23</td><td class="fighter">Piehanna</td><td>Tesco Finest All Butter Mince Pies with Brandy &amp; Port</td><td>4.5–7.5</td><td>37.5%</td><td>0.6838</td></tr>
+          <tr><td>24</td><td class="fighter">Pyle Walker</td><td>Lidl Favourina Mince Pies</td><td>4–8</td><td>33.3%</td><td>0.6166</td></tr>
+          <tr><td>25</td><td class="fighter">Taylor Sift</td><td>Sainsbury's In-Store Bakery Shortcrust Mince Pies</td><td>1–4</td><td>20.0%</td><td>0.6107</td></tr>
+          <tr><td>26</td><td class="fighter">Camilla Mixing-Bowls</td><td>Mr Kipling Signature Collection All Butter Mince Pies</td><td>3–4</td><td>42.9%</td><td>0.5285</td></tr>
+          <tr><td>27</td><td class="fighter">Pie-rce Brosnan</td><td>Waitrose Christmas All Butter Puff Pastry Mince Pies</td><td>2–4</td><td>33.3%</td><td>0.4622</td></tr>
+          <tr><td>28</td><td class="fighter">Dough-a-Lipa</td><td>Waitrose No.1 Sour Cherry &amp; Pistachio Frangipane Mince Pies</td><td>2.33–5.67</td><td>29.2%</td><td>0.3731</td></tr>
+          <tr><td>29</td><td class="fighter">Dough-lly Parton</td><td>Sainsbury's 6 Mince Pies</td><td>3–8</td><td>27.3%</td><td>0.3589</td></tr>
+          <tr><td>30</td><td class="fighter">A-Dough-le</td><td>Co-op Merry Mince Pies</td><td>2–10</td><td>16.7%</td><td>0.3459</td></tr>
+          <tr><td>31</td><td class="fighter">Crustin Hoffman</td><td>Co-op In-Store Bakery Shortcrust Mince Pies</td><td>2–5</td><td>28.6%</td><td>0.3219</td></tr>
+          <tr><td>32</td><td class="fighter">Tom Crust</td><td>Waitrose No.1 Golden Limoncello Mince Pies</td><td>0–6</td><td>0.0%</td><td>0.0784</td></tr>
+          <tr><td>33</td><td class="fighter">Cakey Rosberg</td><td>Aldi Perfect Christmas Deep Filled Mince Pies</td><td>0–8</td><td>0.0%</td><td>0.0479</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="podium" aria-label="The top three">
+    <figure><img src="/images/qualifying/36-red-win.png" alt="Bruno Marzipan celebrating"><figcaption><b>1</b> Bruno Marzipan</figcaption></figure>
+    <figure><img src="/images/qualifying/27-red-neutral.png" alt="Stephen Pie"><figcaption><b>2</b> Stephen Pie</figcaption></figure>
+    <figure><img src="/images/qualifying/9-red-neutral.png" alt="Dave Grohlling Pin"><figcaption><b>3</b> Dave Grohlling Pin</figcaption></figure>
+  </section>
+
+  <div class="grid">
+    <section class="card span-7">
+      <div class="kicker">The verdict</div>
+      <h2>Bruno is the convincing champion</h2>
+      <p class="callout"><strong>M&amp;S Classic Recipe All Butter Pastry Mince Pies</strong> finished with a 95% win rate and no outright defeats.</p>
+      <p>Bruno's BTL strength is approximately 1.9 times Stephen's and 2.1 times Dave's. That translates to an estimated 66% chance against Stephen and 67% against Dave—even though none of the top three met head-to-head.</p>
+      <p>His only dropped half-point came from the 1–1 split against Jammy Oliver.</p>
+      <div class="stats">
+        <div class="stat"><strong>9.5–0.5</strong>weighted record</div>
+        <div class="stat"><strong>10.432</strong>BTL strength</div>
+        <div class="stat"><strong>147/149</strong>leave-one-out wins</div>
+        <div class="stat"><strong>42p</strong>regular price per pie</div>
+      </div>
+    </section>
+
+    <section class="card span-5">
+      <div class="kicker">The turning point</div>
+      <h2>Dave's Monkey Wrench</h2>
+      <p>Dave Grohlling Pin led for most of the mature championship. At 15:00 on 10 December, Geri Bakewell took the first vote in their matchup—and Bruno moved into first.</p>
+      <p>Dave received the next vote, producing a 1–1 split, but never regained the lead.</p>
+      <p class="quote">A literal split decision threw a monkey wrench into Dave's title charge.</p>
+    </section>
+
+    <section class="card span-5">
+      <div class="kicker">Price vs performance</div>
+      <h2>Money bought nothing</h2>
+      <p>The correlation between regular price and BTL strength was <strong>−0.004</strong>: effectively zero.</p>
+      <table class="mini-table">
+        <thead><tr><th>Pie</th><th>Rank</th><th>Each</th></tr></thead>
+        <tbody>
+          <tr><td>Dr Choux · Tesco Merry</td><td>4</td><td>21p</td></tr>
+          <tr><td>Greggs Davies · Aldi Specially Selected</td><td>6</td><td>23p</td></tr>
+          <tr><td>Bruno · M&amp;S Classic</td><td>1</td><td>42p</td></tr>
+          <tr><td>Dave · ASDA Exceptional</td><td>3</td><td>47p</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Dr Choux is the value champion:</strong> fourth overall at 21p per pie, or 17p on offer.</p>
+    </section>
+
+    <section class="card span-7">
+      <div class="kicker">The judges' notebook</div>
+      <h2>What actually won votes?</h2>
+      <p>Across 131 tasting notes, pastry and filling dominated the debate.</p>
+      <div class="bar"><span>Pastry / crust</span><div class="track"><div class="fill" style="width:56%"></div></div><b>56%</b></div>
+      <div class="bar"><span>Filling</span><div class="track"><div class="fill" style="width:44%"></div></div><b>44%</b></div>
+      <div class="bar"><span>Texture</span><div class="track"><div class="fill" style="width:28%"></div></div><b>28%</b></div>
+      <div class="bar"><span>Sweetness</span><div class="track"><div class="fill" style="width:25%"></div></div><b>25%</b></div>
+      <div class="bar"><span>Alcohol</span><div class="track"><div class="fill" style="width:20%"></div></div><b>20%</b></div>
+      <p class="quote">Light buttery pastry + generous, spiced, slightly citrusy filling + recognisable mince-pie character.</p>
+      <p>The great enemies were raw or claggy pastry, a poor filling-to-pastry ratio, excessive sweetness, blandness and the fatal verdict: “not really a mince pie.”</p>
+    </section>
+
+    <section class="card span-12">
+      <div class="kicker">The championship-defining results</div>
+      <h2>Two upsets shaped the podium</h2>
+      <div class="grid">
+        <div class="span-5">
+          <h3>Pieyoncé beat Stephen Pie</h3>
+          <p>Stephen's only outright defeat is the result preventing him from overtaking Bruno. Remove that one battle and Stephen becomes champion in the sensitivity test.</p>
+        </div>
+        <div class="span-5">
+          <h3>Benedict beat Dave</h3>
+          <p>Dave's only outright defeat had the same effect. Remove it and Dave takes first. The decisive tasting note was unambiguous: Dave was “way too sweet.”</p>
+        </div>
+        <div class="span-5">
+          <h3>Other giant-killings</h3>
+          <p>Crustin over Kylie; Piehanna over Greggs; A-Dough-le over Benedict; Camilla over Crustia; and Taylor over R2-D-Licious.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span-5">
+      <div class="kicker">Retailer report</div>
+      <h2>M&amp;S wins the range war</h2>
+      <table class="mini-table">
+        <thead><tr><th>Retailer</th><th>Entries</th><th>Average rank</th></tr></thead>
+        <tbody>
+          <tr><td>M&amp;S</td><td>3</td><td>7.7</td></tr>
+          <tr><td>ASDA</td><td>3</td><td>9.0</td></tr>
+          <tr><td>Tesco</td><td>4</td><td>14.0</td></tr>
+          <tr><td>Sainsbury's</td><td>5</td><td>19.2</td></tr>
+          <tr><td>Aldi</td><td>2</td><td>19.5</td></tr>
+          <tr><td>Waitrose</td><td>6</td><td>19.8</td></tr>
+          <tr><td>Co-op</td><td>3</td><td>23.7</td></tr>
+        </tbody>
+      </table>
+      <p>Waitrose was the most volatile: one excellent result, several middling ones and two £1 pies near the bottom.</p>
+    </section>
+
+    <section class="card span-7">
+      <div class="kicker">Wooden spoons</div>
+      <h2>Too appley. Too stodgy. Too late.</h2>
+      <h3>32 · Tom Crust</h3>
+      <p>Waitrose Golden Limoncello finished 0–6. Judges repeatedly found it too sweet, too appley and insufficiently mince-pie-like.</p>
+      <h3>33 · Cakey Rosberg</h3>
+      <p>Aldi Perfect Christmas Deep Filled finished 0–8. The recurring criticisms were bland filling and dough-heavy, stodgy or soggy pastry.</p>
+    </section>
+
+    <section class="card span-12">
+      <div class="kicker">A note on certainty</div>
+      <h2>The winner is clear. The midfield is messier.</h2>
+      <p>The championship contained 33 pies, 168 registered matchups, 149 judged matchups and 173 counted votes. Nineteen matchups were not judged.</p>
+      <p class="warning"><strong>About 85% of judged matchups had a single judge.</strong> Bruno is the correct champion under the agreed scoring system, and the podium remains impressively stable under sensitivity testing. Exact midfield positions should still be read as a championship ranking—not laboratory-grade certainty.</p>
+      <p><strong>BTL explained:</strong> each completed matchup contributes a total weight of one. Split decisions divide that weight between the two pies. The Bradley–Terry–Luce model then estimates each pie's underlying strength while accounting for the strength of its opponents.</p>
+    </section>
+  </div>
+</main>
+
+<footer>PIE VS PIE 2026 · Blind tasting, weighted decisions and an unreasonable amount of pastry.</footer>
+</body>
+</html>
+

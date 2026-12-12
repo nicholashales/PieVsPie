@@ -33,6 +33,14 @@ export default {
       headers.set('X-Robots-Tag', 'noindex, nofollow');
       return new Response(response.body, {status: response.status, headers});
     }
+    if (read && (path === '/deep-dive' || path === '/deep-dive/' || path === '/deep-dive.html')) {
+      const response = await env.ASSETS.fetch(new Request(new URL('/deep-dive.html', url), request));
+      const headers = new Headers(response.headers);
+      headers.set('Cache-Control', 'public, max-age=300');
+      headers.set('Referrer-Policy', 'no-referrer');
+      headers.set('X-Content-Type-Options', 'nosniff');
+      return new Response(response.body, {status: response.status, headers});
+    }
     // Holding mode closes all public judging endpoints, without deleting any votes.
     // Admin reporting and health checks stay available.
     if (env.SITE_MODE === 'holding') {
@@ -119,3 +127,4 @@ export default {
     return missing();
   }
 };
+
