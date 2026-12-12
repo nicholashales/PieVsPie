@@ -1,6 +1,6 @@
 export const holdingPage = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PIE VS PIE — Coming soon</title>
+<title>PIE VS PIE — Voting has closed</title>
 <style>
 :root{color-scheme:dark;--ink:#1a1a2e;--red:#dc143c;--cream:#f4e4c1}
 *{box-sizing:border-box}html,body{min-height:100%;margin:0}
@@ -17,8 +17,8 @@ small{display:block;color:#eacfa0;margin-top:36px;font-weight:bold;letter-spacin
 <div class="kicker">The 2026 Christmas championship</div>
 <h1>PIE <span class="vs">VS</span> PIE</h1>
 <div class="rule" aria-hidden="true"></div>
-<h2>Coming soon</h2>
-<p>Qualifying has closed. The contenders have been chosen and the arena is getting ready for the Mince Meets.</p>
-<p>Keep your fight card safe. Voting opens when the competition begins.</p>
+<h2>Voting has closed</h2>
+<p>Thank you to all our Pie vs Pie judges. The results will be published soon!</p>
+<p style="font-size:13px"><a style="color:inherit" href="/late/">Late submission?</a></p>
 <small>PIEVSPIE.ONLINE</small>
 </main></body></html>`;
