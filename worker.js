@@ -62,7 +62,8 @@ export default {
     }
     if (path === '/api/deep-dive-data' && request.method === 'GET') return deepDiveData(env);
     if (read && (path === '/deep-dive' || path === '/deep-dive/' || path === '/deep-dive.html')) {
-      const response = await env.ASSETS.fetch(new Request(new URL('/deep-dive.html', url), request));
+      // Use the canonical extensionless asset URL to avoid an HTML redirect loop.
+      const response = await env.ASSETS.fetch(new Request(new URL('/deep-dive', url), request));
       const headers = new Headers(response.headers);
       headers.set('Cache-Control', 'public, max-age=300');
       headers.set('Referrer-Policy', 'no-referrer');
