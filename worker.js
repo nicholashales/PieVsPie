@@ -8,6 +8,7 @@ import { testPage } from './test-page.js';
 import { holdingPage } from './holding-page.js';
 import { onRequestPost } from './functions/api/results.js';
 import { onRequestGet } from './functions/api/health.js';
+import { standings } from './standings.js';
 
 const html = {'Content-Type': 'text/html; charset=utf-8'};
 const missing = () => new Response('Not found', {status: 404});
@@ -19,6 +20,32 @@ async function trialArena(response, headers, request) {
   return new Response(html.replace(/<head[^>]*>/i, '$&<meta name="pvp-mode" content="test">').replace(/<body[^>]*>/i, '$&<div role="status" style="position:sticky;top:0;z-index:99999;background:#dc143c;color:#fff;text-align:center;padding:8px 12px;font:bold 14px Arial;">TEST MODE — Verdicts are recorded for the trial only and will not count.</div>'),{status:response.status,headers});
 }
 
+async function deepDiveData(env) {
+  try {
+    const current = await env.DB.prepare(`SELECT b.fight_code AS code,b.red_fighter AS red,b.white_fighter AS white,
+      SUM(CASE WHEN j.action<>'remove' AND j.winner=b.red_fighter THEN 1 ELSE 0 END) AS red_votes,
+      SUM(CASE WHEN j.action<>'remove' AND j.winner=b.white_fighter THEN 1 ELSE 0 END) AS white_votes,
+      GROUP_CONCAT(CASE WHEN j.action<>'remove' AND length(trim(j.notes))>0 THEN trim(j.notes) END, char(30)) AS note_text
+      FROM registered_fights b LEFT JOIN counted_judges j ON j.code=b.fight_code
+      GROUP BY b.fight_code,b.red_fighter,b.white_fighter ORDER BY b.fight_code`).all();
+    const legacy = await env.DB.prepare(`SELECT strftime('%Y',created_at) AS year,fight_code AS code,red_fighter AS red,white_fighter AS white,
+      SUM(CASE WHEN winner=red_fighter THEN 1 ELSE 0 END) AS red_votes,
+      SUM(CASE WHEN winner=white_fighter THEN 1 ELSE 0 END) AS white_votes
+      FROM fight_results WHERE competition='pie' AND strftime('%Y',created_at)='2025'
+      GROUP BY year,fight_code,red_fighter,white_fighter ORDER BY fight_code`).all();
+    const history = {};
+    for (const year of ['2025']) {
+      const rows = legacy.results.filter(row => row.year === year);
+      history[year] = standings(rows).map((row, index) => ({...row, rank:index+1}));
+    }
+    const matches = current.results.map(row => ({code:row.code,red:row.red,white:row.white,
+      red_votes:Number(row.red_votes)||0,white_votes:Number(row.white_votes)||0,
+      notes:row.note_text ? row.note_text.split(String.fromCharCode(30)).filter(Boolean) : []}));
+    return Response.json({matches,history},{headers:{'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
+  } catch (error) {
+    return Response.json({error:'Deep-dive data is temporarily unavailable.'},{status:503,headers:{'Cache-Control':'no-store'}});
+  }
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -33,6 +60,7 @@ export default {
       headers.set('X-Robots-Tag', 'noindex, nofollow');
       return new Response(response.body, {status: response.status, headers});
     }
+    if (path === '/api/deep-dive-data' && request.method === 'GET') return deepDiveData(env);
     if (read && (path === '/deep-dive' || path === '/deep-dive/' || path === '/deep-dive.html')) {
       const response = await env.ASSETS.fetch(new Request(new URL('/deep-dive.html', url), request));
       const headers = new Headers(response.headers);

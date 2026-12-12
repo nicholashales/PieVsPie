@@ -59,6 +59,28 @@
     .polar-legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0;font-size:.88rem}
     .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:#f4e4c1;border:1px solid #121525}.dot.front{background:var(--gold);border:2px solid var(--red)}
     .mini-table td:nth-last-child(-n+3),.mini-table th:nth-last-child(-n+3){text-align:left}
+
+    .history-wrap,.matrix-shell{background:var(--ink);border-radius:12px;padding:14px;overflow:hidden}
+    #history-chart{display:block;width:100%;height:auto;min-height:390px}
+    .history-legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0;font-size:.88rem}
+    .line-key{display:inline-block;width:28px;height:0;border-top:4px solid var(--gold);vertical-align:middle;margin-right:7px}.line-key.fighter{border-color:var(--blue);border-top-style:dashed}
+    .history-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.history-summary div{background:#121525;color:var(--cream);padding:12px;border-radius:9px}.history-summary strong{display:block;color:var(--gold);font-size:1.15rem}
+    .matrix-key{display:flex;gap:15px;flex-wrap:wrap;margin:.6rem 0 1rem;font-size:.86rem}.note-mark{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:2px solid #86795f;margin-right:5px;vertical-align:-2px}.note-mark.yes{background:var(--gold);border-color:var(--red)}
+    .matrix-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,340px);gap:16px;align-items:start}
+    .matrix-scroll{overflow:auto;max-height:76vh;border:2px solid #544b61;border-radius:8px;background:#f4e4c1}
+    .matrix{border-collapse:separate;border-spacing:1px;min-width:1220px;font-size:.7rem;background:#544b61}
+    .matrix th,.matrix td{padding:0;border:0;background:#f4e4c1;text-align:center!important}
+    .matrix thead th{position:sticky;top:0;z-index:4;height:118px;width:33px;min-width:33px;background:#121525;color:#f4e4c1;vertical-align:bottom}
+    .matrix .corner{left:0;z-index:6;width:165px;min-width:165px}
+    .matrix .col-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 5px}
+    .matrix .row-label{position:sticky;left:0;z-index:3;width:165px;min-width:165px;max-width:165px;padding:5px 8px;text-align:left!important;background:#121525;color:#f4e4c1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .matrix button{position:relative;width:32px;height:32px;border:0;background:#fff8e6;color:#121525;font:900 .66rem Arial;cursor:pointer}
+    .matrix button:hover,.matrix button:focus-visible,.matrix button.active{outline:3px solid var(--red);z-index:2;background:#ffe5a0}
+    .matrix button.win{background:#dff3cc}.matrix button.loss{background:#f4c9c9}.matrix button.draw{background:#d8e7ff}.matrix button.unjudged{background:#eee5d3;color:#766c58}.matrix .na{background:#d9cdae;color:#8f8369}.matrix .diag{background:#121525}
+    .matrix button::after{content:"";position:absolute;right:2px;bottom:2px;width:6px;height:6px;border-radius:50%;border:1px solid #8a806d;background:transparent}.matrix button.has-notes::after{background:var(--gold);border:2px solid var(--red);width:7px;height:7px}
+    .match-detail{position:sticky;top:0;background:#fffdf5;color:#121525;border:3px solid var(--red);border-radius:10px;padding:16px;min-height:200px}.match-detail h3{margin:.15rem 0 .45rem;font-size:1.15rem}.match-detail .score{font:900 1.35rem "Arial Black",Arial;color:var(--red)}.match-detail ol{padding-left:1.2rem;margin:.75rem 0 0}.match-detail li{margin:.55rem 0}.match-detail .empty{color:#665d50;font-style:italic}
+    @media(max-width:900px){.matrix-layout{display:block}.match-detail{position:static;margin-top:12px}.history-summary{grid-template-columns:1fr}}
+
     .warning{background:#fff3ce;border:2px dashed var(--red);padding:16px;border-radius:10px}
     footer{text-align:center;padding:30px 0 55px;color:var(--muted);font-size:.86rem}
     footer a{color:var(--cream)}
@@ -187,6 +209,22 @@
       <p><small>Regular shelf price used for consistency. Stephen Pie is omitted because no verified price was available.</small></p>
     </section>
 
+
+    <section class="card span-12" aria-labelledby="history-title">
+      <div class="kicker">Three seasons of pastry</div>
+      <h2 id="history-title">The year-by-year form guide</h2>
+      <p>The polar tells us who was quickest this year; this chart shows how returning retail pies and returning fighter identities moved through the field. Rank is normalised so different field sizes remain comparable.</p>
+      <div class="history-wrap">
+        <svg id="history-chart" viewBox="0 0 1000 560" role="img" aria-labelledby="history-chart-title history-chart-desc">
+          <title id="history-chart-title">Pie vs Pie year-by-year progress</title>
+          <desc id="history-chart-desc">A line chart of normalised rank in 2024, 2025 and 2026. Solid gold lines track returning retail products from the 2024 matrix; dashed blue lines track returning fighter identities from the 2025 archive.</desc>
+        </svg>
+      </div>
+      <div class="history-legend"><span><i class="line-key"></i>Same retail pie, 2024–26</span><span><i class="line-key fighter"></i>Same fighter identity, 2025–26</span></div>
+      <div class="history-summary" id="history-summary"><div><strong>Loading 2025…</strong>Reading the archived championship results.</div></div>
+      <p><small>Product lines are matched conservatively by the named retail pie. Fighter identities are shown separately because the blind product assignment changes between championships.</small></p>
+    </section>
+
     <section class="card span-7">
       <div class="kicker">The judges' notebook</div>
       <h2>What actually won votes?</h2>
@@ -246,6 +284,22 @@
       <p>Aldi Perfect Christmas Deep Filled finished 0–8. The recurring criticisms were bland filling and dough-heavy, stodgy or soggy pastry.</p>
     </section>
 
+
+    <section class="card span-12" aria-labelledby="matrix-title">
+      <div class="kicker">Every mince meet</div>
+      <h2 id="matrix-title">The complete 2026 results matrix</h2>
+      <p>Every registered pairing is shown from the perspective of the pie on the left. Hover, focus or click a result to reveal the score and every tasting note recorded for that match.</p>
+      <div class="matrix-key"><span><i class="note-mark yes"></i>notes available</span><span><i class="note-mark"></i>no notes</span><span><strong>W</strong> row pie won</span><span><strong>L</strong> row pie lost</span><span><strong>=</strong> split decision</span><span><strong>·</strong> not judged</span></div>
+      <div class="matrix-layout">
+        <div class="matrix-scroll" id="matrix-scroll" aria-label="Scrollable 2026 matchup matrix"><p style="padding:18px;color:#121525">Loading the official match record…</p></div>
+        <aside class="match-detail" id="match-detail" aria-live="polite">
+          <div class="kicker">Match inspector</div>
+          <h3>Select any coloured cell</h3>
+          <p>Gold note dots mean that tasting notes are available. Hollow dots mean that the judges left no written note.</p>
+        </aside>
+      </div>
+    </section>
+
     <section class="card span-12">
       <div class="kicker">A note on certainty</div>
       <h2>The winner is clear. The midfield is messier.</h2>
@@ -282,6 +336,61 @@
   for(const [name,price,score] of data){const isFront=front.has(name),g=document.createElementNS(ns,'g');svg.append(g);const c=document.createElementNS(ns,'circle');for(const [k,v] of Object.entries({cx:x(price),cy:y(score),r:isFront?9:5,fill:isFront?'#ffcc55':'#f4e4c1',stroke:isFront?'#dc143c':'#121525','stroke-width':isFront?4:1,opacity:isFront?1:.72}))c.setAttribute(k,v);const title=document.createElementNS(ns,'title');title.textContent=name+' · '+price+'p · BTL '+score; c.append(title);g.append(c);if(isFront){const t=document.createElementNS(ns,'text');t.setAttribute('x',x(price)+12);t.setAttribute('y',y(score)-12);t.setAttribute('fill','#ffcc55');t.setAttribute('font-size','16');t.setAttribute('font-weight','bold');t.textContent=name;g.append(t)}}
 })();
 </script>
+
+<script>
+(async()=>{
+  const svgNS='http://www.w3.org/2000/svg';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const currentRows=[...document.querySelectorAll('.table-card tbody tr')].map(tr=>({rank:+tr.cells[0].textContent,name:tr.cells[1].textContent.trim(),product:tr.cells[2].textContent.trim()}));
+  const currentRank=new Map(currentRows.map(r=>[r.name,r.rank])),currentField=currentRows.length;
+  const pct=(rank,total)=>total<=1?100:100*(total-rank)/(total-1);
+  const productHistory=[
+    ['Aldi Specially Selected All Butter',1,'Greggs Davies'],['Waitrose No1 Crumble Top Cranberry and Orange',2,'Jammy Oliver'],
+    ['M&S Classic',3,'Bruno Marzipan'],['Waitrose No1 Brown Butter with Cognac',4,'C3-Pie0'],
+    ['Coop Irresistible All Butter',5,'Crustia Winkleman'],['Mr Kipling Deep Filled',6,'Benedict Crumberbatch'],
+    ['Lidl Deluxe All Butter',7,'Jasmin Pieris'],['Waitrose All Butter',8,'Pieyoncé'],
+    ['Asda Yummy',10,'Ariana Gran-dough'],['Sainsburys Taste the Difference All Butter',11,'Romesh Raisinathan'],
+    ['Lidl Favorina',12,'Pyle Walker'],['Tesco Finest All Butter',13,'Piehanna'],
+    ['Waitrose All Butter Puff Pastry',14,'Pie-rce Brosnan'],['Tesco Merry',15,'Dr Choux'],
+    ['M&S Collection',18,'R2-D-Licious']
+  ];
+  try{
+    const response=await fetch('/api/deep-dive-data',{headers:{Accept:'application/json'}});
+    if(!response.ok)throw new Error('Results service returned '+response.status);
+    const payload=await response.json();
+
+    const chart=document.getElementById('history-chart'),W=1000,H=560,L=88,R=55,T=40,B=62,x={2024:120,2025:500,2026:880};
+    const node=(tag,attrs,text,parent=chart)=>{const n=document.createElementNS(svgNS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,v));if(text!=null)n.textContent=text;parent.append(n);return n};
+    const y=v=>T+(100-v)/100*(H-T-B);
+    [0,25,50,75,100].forEach(v=>{node('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#555a71','stroke-dasharray':'4 7'});node('text',{x:L-12,y:y(v)+5,fill:'#f4e4c1','font-size':14,'text-anchor':'end'},v+'%')});
+    [2024,2025,2026].forEach(year=>{node('line',{x1:x[year],x2:x[year],y1:T,y2:H-B,stroke:'#777b90','stroke-opacity':.4});node('text',{x:x[year],y:H-24,fill:'#f4e4c1','font-size':20,'font-weight':'bold','text-anchor':'middle'},year)});
+    const yl=node('text',{x:20,y:(T+H-B)/2,fill:'#f4e4c1','font-size':16,'font-weight':'bold','text-anchor':'middle'},'NORMALISED FIELD POSITION');yl.setAttribute('transform','rotate(-90 20 '+((T+H-B)/2)+')');
+
+    productHistory.forEach((d,i)=>{const rank26=currentRank.get(d[2]);if(!rank26)return;const a=pct(d[1],18),b=pct(rank26,currentField),color=i<6?'#ffcc55':'#f4e4c1',g=node('g',{});node('line',{x1:x[2024],y1:y(a),x2:x[2026],y2:y(b),stroke:color,'stroke-width':i<6?3:1.5,'stroke-opacity':i<6?.9:.34},null,g);node('circle',{cx:x[2024],cy:y(a),r:i<6?5:3,fill:color},null,g);node('circle',{cx:x[2026],cy:y(b),r:i<6?5:3,fill:color},null,g);node('title',{},d[0]+' · 2024 rank '+d[1]+' → 2026 rank '+rank26,g);if(i<4)node('text',{x:x[2026]+9,y:y(b)+4,fill:color,'font-size':13,'font-weight':'bold'},d[2],g)});
+    const legacy=(payload.history&&payload.history['2025'])||[],legacyField=legacy.length;
+    const returning=legacy.filter(r=>currentRank.has(r.name)).map((r,i)=>({name:r.name,from:r.rank||i+1,to:currentRank.get(r.name)})).sort((a,b)=>Math.abs(pct(b.from,legacyField)-pct(b.to,currentField))-Math.abs(pct(a.from,legacyField)-pct(a.to,currentField))).slice(0,10);
+    returning.forEach((d,i)=>{const a=pct(d.from,legacyField),b=pct(d.to,currentField),g=node('g',{});node('line',{x1:x[2025],y1:y(a),x2:x[2026],y2:y(b),stroke:'#88e6ff','stroke-width':i<5?3:1.5,'stroke-dasharray':'8 6','stroke-opacity':i<5?.9:.45},null,g);node('circle',{cx:x[2025],cy:y(a),r:4,fill:'#88e6ff'},null,g);node('title',{},d.name+' · 2025 rank '+d.from+' → 2026 rank '+d.to,g)});
+    const biggestProducts=productHistory.map(d=>({label:d[0],from:d[1],to:currentRank.get(d[2]),fighter:d[2]})).filter(d=>d.to).sort((a,b)=>(a.to-a.from)-(b.to-b.from));
+    const top=biggestProducts[0],suffix=top.to===1?'st':top.to===2?'nd':top.to===3?'rd':'th';
+    document.getElementById('history-summary').innerHTML='<div><strong>'+legacyField+' pies in 2025</strong>The archived votes are included wherever fighter identities return.</div><div><strong>'+esc(top.fighter)+'</strong>Biggest returning-product rise: '+esc(top.label)+' moved from '+top.from+'th to '+top.to+suffix+'.</div><div><strong>'+returning.length+' returning fighters</strong>Dashed blue lines compare the largest 2025–26 moves.</div>';
+
+    const matches=payload.matches||[],rankOrder=new Map(currentRows.map((r,i)=>[r.name,i]));
+    const names=[...new Set(matches.flatMap(m=>[m.red,m.white]))].sort((a,b)=>(rankOrder.get(a)??999)-(rankOrder.get(b)??999)||a.localeCompare(b));
+    const byPair=new Map();matches.forEach(m=>byPair.set([m.red,m.white].sort().join('\u001f'),m));
+    const scroll=document.getElementById('matrix-scroll'),detail=document.getElementById('match-detail');
+    const table=document.createElement('table');table.className='matrix';
+    const thead=document.createElement('thead'),hr=document.createElement('tr');hr.innerHTML='<th class="corner">Row pie</th>'+names.map(n=>'<th scope="col"><div class="col-label" title="'+esc(n)+'">'+esc(n)+'</div></th>').join('');thead.append(hr);table.append(thead);
+    const tbody=document.createElement('tbody');
+    const show=(m,rowName,button)=>{document.querySelectorAll('.matrix button.active').forEach(b=>b.classList.remove('active'));if(button)button.classList.add('active');const red=+m.red_votes,white=+m.white_votes,total=red+white,rowVotes=rowName===m.red?red:white,oppVotes=rowName===m.red?white:red,other=rowName===m.red?m.white:m.red;const verdict=total===0?'Not judged':rowVotes===oppVotes?'Split decision':rowVotes>oppVotes?rowName+' won':other+' won',notes=m.notes||[];detail.innerHTML='<div class="kicker">Match '+esc(m.code)+'</div><h3>'+esc(m.red)+' vs '+esc(m.white)+'</h3><div class="score">'+red+'–'+white+' · '+esc(verdict)+'</div>'+(notes.length?'<ol>'+notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ol>':'<p class="empty">No tasting notes were recorded for this match.</p>')};
+    names.forEach((rowName,i)=>{const tr=document.createElement('tr'),th=document.createElement('th');th.scope='row';th.className='row-label';th.title=rowName;th.textContent=rowName;tr.append(th);
+      names.forEach((colName,j)=>{const td=document.createElement('td');if(i===j){td.className='diag';td.setAttribute('aria-label','Same pie');tr.append(td);return}const m=byPair.get([rowName,colName].sort().join('\u001f'));if(!m){td.className='na';td.title='No registered matchup';tr.append(td);return}
+        const red=+m.red_votes,white=+m.white_votes,rowVotes=rowName===m.red?red:white,oppVotes=rowName===m.red?white:red,total=red+white,b=document.createElement('button'),symbol=total===0?'·':rowVotes===oppVotes?'=':rowVotes>oppVotes?'W':'L';b.textContent=symbol;b.className=(total===0?'unjudged':rowVotes===oppVotes?'draw':rowVotes>oppVotes?'win':'loss')+((m.notes||[]).length?' has-notes':'');b.setAttribute('aria-label',rowName+' versus '+colName+': '+(total===0?'not judged':rowVotes+' to '+oppVotes)+'. '+((m.notes||[]).length?'Notes available.':'No notes.'));b.title=rowName+' vs '+colName+' · '+(total===0?'not judged':rowVotes+'–'+oppVotes)+' · '+((m.notes||[]).length?'notes available':'no notes');b.addEventListener('mouseenter',()=>show(m,rowName,b));b.addEventListener('focus',()=>show(m,rowName,b));b.addEventListener('click',()=>show(m,rowName,b));td.append(b);tr.append(td)});
+      tbody.append(tr)});
+    table.append(tbody);scroll.replaceChildren(table);const first=matches.find(m=>(m.notes||[]).length)||matches[0];if(first)show(first,first.red,null);
+  }catch(error){document.getElementById('history-summary').innerHTML='<div><strong>History unavailable</strong>'+esc(error.message)+'</div>';document.getElementById('matrix-scroll').innerHTML='<p style="padding:18px;color:#121525"><strong>The match record could not be loaded.</strong> Please refresh this page.</p>'}
+})();
+</script>
+
 </body>
 </html>
 
