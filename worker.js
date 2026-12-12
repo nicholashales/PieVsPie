@@ -1,4 +1,5 @@
 import { championshipPage } from './championship-page.js';
+import { behindScenesPage } from './behind-scenes-page.js';
 import { battle } from './battle.js';
 import { trialDatabase } from './trial-db.mjs';
 import { qualifying, qualifyingEnabled } from './qualifying.js';
@@ -24,6 +25,7 @@ export default {
     const url = new URL(request.url);
     const {pathname: path} = url;
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && (path === '/behind-the-scenes' || path === '/behind-the-scenes/')) return new Response(request.method === 'HEAD' ? null : behindScenesPage, {headers: {...html, 'Cache-Control':'public, max-age=300', 'X-Content-Type-Options':'nosniff'}});
     if (env.ENABLE_CHAMPIONSHIP_PREVIEW === 'true' && (path === '/championship-preview/' || path === '/championship-preview')) return championshipPage(request, env);
     // Holding mode closes all public judging endpoints, without deleting any votes.
     // Admin reporting and health checks stay available.
