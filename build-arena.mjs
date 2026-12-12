@@ -1,4 +1,4 @@
-import { mkdirSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdirSync, copyFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fighters } from './roster.mjs';
 import { qualifyingCandidates } from './qualifying-roster.mjs';
@@ -36,5 +36,6 @@ for (const {id} of qualifyingCandidates) {
 writeFileSync('arena-assets/arena/qualifying-roster.json', JSON.stringify(ready));
 
 copy('grand-finale.html');
+for (const name of readdirSync('images/finale')) copy('images/finale/' + name);
 copy('deep-dive.html');
 
