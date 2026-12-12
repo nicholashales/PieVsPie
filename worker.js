@@ -25,6 +25,14 @@ export default {
     const {pathname: path} = url;
     const read = request.method === 'GET' || request.method === 'HEAD';
     if (env.ENABLE_CHAMPIONSHIP_PREVIEW === 'true' && (path === '/championship-preview/' || path === '/championship-preview')) return championshipPage(request, env);
+    // The finale is deliberately unlinked, but remains directly accessible in holding mode.
+    if (read && (path === '/grand-finale.html' || path === '/grand-finale')) {
+      const response = await env.ASSETS.fetch(request);
+      const headers = new Headers(response.headers);
+      headers.set('Cache-Control', 'no-store');
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(response.body, {status: response.status, headers});
+    }
     // Holding mode closes all public judging endpoints, without deleting any votes.
     // Admin reporting and health checks stay available.
     if (env.SITE_MODE === 'holding') {
