@@ -51,6 +51,7 @@ export default {
     const url = new URL(request.url);
     const {pathname: path} = url;
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && path === '/') return Response.redirect(new URL('/grand-finale' + url.search, url), 302);
     if (env.ENABLE_CHAMPIONSHIP_PREVIEW === 'true' && (path === '/championship-preview/' || path === '/championship-preview')) return championshipPage(request, env);
     // The finale is deliberately unlinked, but remains directly accessible in holding mode.
     if (read && (path === '/grand-finale.html' || path === '/grand-finale')) {
