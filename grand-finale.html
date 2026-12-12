@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta name="robots" content="noindex, nofollow">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Pie vs Pie — Championship Finale</title>
@@ -26,6 +25,32 @@
     .establishing .livebug,.establishing .cursor,.establishing .timeline,.establishing .runner span{display:none}.establishing .speed-bars{opacity:.35}
     .runner .disc img{width:240%;height:240%;object-fit:contain;object-position:50% 50%;transform:translateY(25%)}
     .rank .mini{width:20px;height:20px;border:1px solid #f4e7c3;background-size:240%;background-repeat:no-repeat;background-position:50% 18%;vertical-align:-6px}
+    /* The finale now uses the same fixed wide chart language as the private
+       championship review. Nothing in the chart is camera-transformed. */
+    .broadcast{inset:auto;top:clamp(110px,14vh,142px);left:50%;width:min(94vw,calc((100vh - 172px)*4/3));aspect-ratio:4/3;display:block;transform:translateX(-50%) scale(.985)}
+    .broadcast.live{transform:translateX(-50%) scale(1)}
+    .race-card{width:100%;height:100%;padding:clamp(14px,1.7vw,22px);border-radius:15px}
+    .chart-window{height:calc(100% - 76px);min-height:0;background:#151528;box-shadow:none}
+    .chart-camera{transform:none!important;transition:none!important}
+    .bands,.grid,.friday-line,.finish,.time-axis,#runners{display:none!important}
+    .chart{display:block;width:100%;height:100%;background:#151528;border-radius:8px;overflow:hidden}
+    .trajectory{opacity:.55;stroke-width:2;transition:opacity .35s,stroke-width .35s,filter .35s}
+    .trajectory.focus{opacity:1;stroke-width:4;filter:drop-shadow(0 0 4px currentColor)}
+    .trajectory.dim{opacity:.08}
+    .chart-head{transition:transform var(--tick,.22s) linear,opacity .35s;filter:drop-shadow(0 2px 3px #000b)}
+    .chart-head.focus{filter:drop-shadow(0 0 7px currentColor)}
+    .chart-head.dim{opacity:.12}
+    .chart-head.leader .head-ring{stroke:var(--gold);stroke-width:4;filter:drop-shadow(0 0 5px var(--gold))}
+    .cursor{display:none}
+    .timeline{left:clamp(14px,1.7vw,22px);right:clamp(14px,1.7vw,22px)}
+    .side{position:absolute;inset:0;display:block;pointer-events:none}
+    .leaderboard{display:none}
+    .commentary{position:absolute;right:2.4%;bottom:4%;width:min(38%,390px);min-height:0;max-height:46%;padding:0 16px 16px;pointer-events:auto;background:#f4e4c1;border:4px solid #dc143c;box-shadow:7px 7px 0 #791a28}
+    .commentary h3{font-size:clamp(1.25rem,2.1vw,2.15rem)}
+    .commentary .quote{font-size:clamp(.78rem,1.16vw,1.08rem)}
+    .commentary:not(.show){opacity:0;pointer-events:none}
+    .establishing .livebug,.establishing .timeline{display:none}
+    @media(max-width:850px){.broadcast{top:92px;width:min(96vw,calc((100vh - 112px)*4/3))}.side{position:absolute;inset:0}.commentary{left:3%;right:3%;bottom:4%;width:auto;max-height:45%}.chart-window{height:calc(100% - 66px)}.card-head{margin-bottom:8px}.race-card{padding:10px}}
   </style>
 </head>
 <body>
@@ -33,7 +58,7 @@
   <header class="masthead"><div class="brand">PIE <b>VS</b> PIE</div><div class="strap">2026 MINCE PIE CHAMPIONSHIP · THE FINAL REPLAY</div></header>
   <section class="preflight" id="preflight"><div class="preflight-inner"><div class="eyebrow">THE VOTES ARE LOCKED</div><h1>ONE LAST REPLAY</h1><p>Every upset. Every lead change. Every tasting note that probably should have stayed private.</p><button class="primary" id="start">Start championship replay</button></div></section>
   <section class="countdown" id="countdown"><div class="number" id="number">5</div></section>
-  <section class="broadcast" id="broadcast"><article class="race-card fast" id="raceCard"><div class="card-head"><h2>CHAMPIONSHIP REPLAY</h2><div class="speed"><span id="speedText">WIDE SHOT · TO FRIDAY MIDNIGHT</span><span class="speed-bars"><i></i><i></i><i></i><i></i></span></div></div><div class="chart-window" id="chartWindow"><div class="livebug">REPLAY</div><div class="chart-camera" id="camera"><div class="bands"></div><div class="grid"></div><div class="friday-line"><span>FRI · 00:00</span></div><svg class="chart" id="chart" viewBox="0 0 1000 520" preserveAspectRatio="none"></svg><div class="finish"></div><div id="runners"></div><div class="cursor"></div><div class="time-axis"><span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI 00:00</span><span>FINISH</span></div></div><div class="timeline"><i></i></div></div></article><aside class="side"><div class="leaderboard"><h3>LIVE STANDINGS</h3><div id="leaderboard"></div></div><div class="commentary" id="commentary"><div class="tag" id="eventTag">RACE CONTROL</div><div class="stamp">OFFICIAL</div><h3 id="eventTitle">THE FIELD IS MOVING</h3><div class="product" id="eventProduct"><b>Featured pie</b><br>Waiting for the action</div><div class="versus" id="eventVersus">163 championship actions</div><blockquote class="quote" id="eventQuote"></blockquote></div></aside></section>
+  <section class="broadcast" id="broadcast"><article class="race-card fast" id="raceCard"><div class="card-head"><h2>CHAMPIONSHIP REPLAY</h2><div class="speed"><span id="speedText">WIDE SHOT · TO FRIDAY MIDNIGHT</span><span class="speed-bars"><i></i><i></i><i></i><i></i></span></div></div><div class="chart-window" id="chartWindow"><div class="livebug">REPLAY</div><div class="chart-camera" id="camera"><svg class="chart" id="chart" role="img" aria-label="Named fighter trajectories" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg><div id="runners"></div></div><div class="timeline"><i></i></div></div></article><aside class="side"><div class="leaderboard"><h3>LIVE STANDINGS</h3><div id="leaderboard"></div></div><div class="commentary" id="commentary"><div class="tag" id="eventTag">RACE CONTROL</div><div class="stamp">OFFICIAL</div><h3 id="eventTitle">THE FIELD IS MOVING</h3><div class="product" id="eventProduct"><b>Featured pie</b><br>Waiting for the action</div><div class="versus" id="eventVersus">163 championship actions</div><blockquote class="quote" id="eventQuote"></blockquote></div></aside></section>
   <section class="finale" id="finale"><div class="winner-card"><div class="winner-tag">2026 PIE VS PIE CHAMPION</div><div class="stig"><div class="body"></div><div class="helmet"></div></div><h2>THE MASKED PIE</h2><p>IDENTITY CLASSIFIED · CRUMBS CONFIRMED</p><p class="winner-quote">“Gorgeously lemony, perfect with a coffee, brilliant brilliant mince pie.”</p><button class="again" id="again">Replay the replay</button></div></section>
   <nav class="controls"><button id="skip">Skip to winner</button><button id="mute">Sound on</button><button id="full">Fullscreen</button></nav>
 </main>
@@ -45,6 +70,14 @@ const REAL_REPLAY_TAIL=[
   [-3206,-4643,-4537],[9808,9696,10126],[-7247,-7319,-7722]
 ];
 REAL_REPLAY.values.forEach((series,index)=>series.push(...REAL_REPLAY_TAIL[index]));
+const REPLAY_TIMES=["2026-12-06T19:04:10.623Z","2026-12-06T19:22:30.402Z","2026-12-06T21:17:13.774Z","2026-12-06T21:17:35.067Z","2026-12-06T21:18:04.199Z","2026-12-07T13:16:07.179Z","2026-12-07T13:45:37.579Z","2026-12-07T14:23:29.064Z","2026-12-07T14:29:38.060Z","2026-12-07T14:29:51.454Z","2026-12-07T14:36:47.641Z","2026-12-07T14:45:28.380Z","2026-12-07T14:53:05.358Z","2026-12-07T14:53:34.498Z","2026-12-07T14:53:57.394Z","2026-12-07T15:48:23.279Z","2026-12-07T15:50:50.573Z","2026-12-07T15:54:20.649Z","2026-12-07T15:56:36.338Z","2026-12-07T15:57:32.348Z","2026-12-07T15:58:31.168Z","2026-12-07T16:24:45.482Z","2026-12-07T16:37:14.167Z","2026-12-07T17:58:56.648Z","2026-12-07T18:02:01.492Z","2026-12-07T18:36:48.785Z","2026-12-07T18:55:53.224Z","2026-12-07T19:03:12.535Z","2026-12-07T19:23:40.441Z","2026-12-07T19:26:31.437Z","2026-12-07T19:32:20.426Z","2026-12-07T19:47:14.604Z","2026-12-07T20:27:16.625Z","2026-12-07T20:43:33.421Z","2026-12-07T21:02:28.165Z","2026-12-07T21:02:45.391Z","2026-12-07T21:12:49.589Z","2026-12-07T21:13:35.820Z","2026-12-07T21:14:32.006Z","2026-12-07T21:14:55.562Z","2026-12-07T21:34:14.606Z","2026-12-07T21:47:25.575Z","2026-12-07T21:48:45.355Z","2026-12-07T21:51:07.393Z","2026-12-07T22:27:06.234Z","2026-12-07T22:29:37.072Z","2026-12-08T07:51:14.837Z","2026-12-08T09:43:28.917Z","2026-12-08T10:28:48.000Z","2026-12-08T11:00:12.390Z","2026-12-08T11:29:32.055Z","2026-12-08T12:21:01.838Z","2026-12-08T12:22:33.103Z","2026-12-08T13:42:20.680Z","2026-12-08T13:47:17.021Z","2026-12-08T14:08:58.970Z","2026-12-08T14:18:19.343Z","2026-12-08T14:26:46.438Z","2026-12-08T14:26:57.454Z","2026-12-08T14:55:42.111Z","2026-12-08T15:23:54.767Z","2026-12-08T15:40:20.484Z","2026-12-08T15:53:54.803Z","2026-12-08T16:08:20.566Z","2026-12-08T16:51:56.255Z","2026-12-08T17:05:52.210Z","2026-12-08T17:06:45.595Z","2026-12-08T17:07:07.876Z","2026-12-08T17:07:09.619Z","2026-12-08T17:11:06.217Z","2026-12-08T17:13:55.456Z","2026-12-08T17:54:55.631Z","2026-12-08T17:56:06.472Z","2026-12-08T17:57:32.332Z","2026-12-08T19:04:39.162Z","2026-12-08T19:51:17.407Z","2026-12-08T19:52:44.780Z","2026-12-08T19:52:54.315Z","2026-12-08T19:58:04.379Z","2026-12-08T19:59:58.104Z","2026-12-08T20:01:15.986Z","2026-12-08T20:01:29.229Z","2026-12-08T20:12:18.267Z","2026-12-08T20:23:44.978Z","2026-12-08T20:34:50.734Z","2026-12-08T20:36:29.375Z","2026-12-08T20:37:07.387Z","2026-12-08T20:37:17.875Z","2026-12-08T20:40:33.985Z","2026-12-08T21:12:36.268Z","2026-12-08T21:28:17.909Z","2026-12-08T22:01:03.425Z","2026-12-08T22:24:41.537Z","2026-12-08T22:27:41.969Z","2026-12-08T23:12:38.614Z","2026-12-09T09:43:59.753Z","2026-12-09T10:47:43.103Z","2026-12-09T11:37:02.048Z","2026-12-09T14:16:50.463Z","2026-12-09T14:24:15.227Z","2026-12-09T15:04:41.823Z","2026-12-09T16:21:01.698Z","2026-12-09T16:24:42.254Z","2026-12-09T16:35:30.407Z","2026-12-09T16:35:54.953Z","2026-12-09T16:46:51.659Z","2026-12-09T17:20:30.591Z","2026-12-09T17:37:02.939Z","2026-12-09T18:25:53.329Z","2026-12-09T19:03:05.455Z","2026-12-09T19:18:28.221Z","2026-12-09T20:28:48.915Z","2026-12-09T20:36:30.627Z","2026-12-09T20:43:45.230Z","2026-12-09T20:55:07.408Z","2026-12-09T20:57:43.674Z","2026-12-09T21:07:34.293Z","2026-12-09T21:12:26.281Z","2026-12-09T21:13:00.789Z","2026-12-09T21:46:12.865Z","2026-12-09T21:49:09.520Z","2026-12-09T21:49:14.460Z","2026-12-09T21:49:42.251Z","2026-12-09T21:50:59.507Z","2026-12-09T21:53:05.333Z","2026-12-09T21:56:31.217Z","2026-12-09T21:57:10.047Z","2026-12-09T22:09:19.268Z","2026-12-09T22:10:42.715Z","2026-12-09T22:58:41.842Z","2026-12-09T23:21:20.729Z","2026-12-10T10:22:40.492Z","2026-12-10T11:44:15.088Z","2026-12-10T12:40:08.847Z","2026-12-10T13:34:01.676Z","2026-12-10T14:54:23.638Z","2026-12-10T14:56:24.045Z","2026-12-10T14:57:30.110Z","2026-12-10T15:00:42.529Z","2026-12-10T15:00:56.674Z","2026-12-10T15:06:30.766Z","2026-12-10T15:26:29.580Z","2026-12-10T15:29:37.569Z","2026-12-10T15:42:25.276Z","2026-12-10T15:43:15.456Z","2026-12-10T16:06:22.673Z","2026-12-10T16:06:32.124Z","2026-12-10T17:35:24.640Z","2026-12-10T17:46:01.939Z","2026-12-10T18:24:54.697Z","2026-12-10T19:02:14.584Z","2026-12-10T19:02:27.893Z","2026-12-10T19:33:27.801Z","2026-12-10T19:53:28.393Z","2026-12-10T20:22:52.505Z","2026-12-10T20:45:25.017Z","2026-12-10T20:45:36.975Z","2026-12-10T21:08:16.526Z","2026-12-10T21:45:18.042Z","2026-12-10T21:46:51.069Z","2026-12-10T23:07:12.299Z","2026-12-10T23:16:23.016Z","2026-12-11T07:45:10.524Z"];
+const PORTRAIT_CROPS={
+  "Ariana Gran-dough":{size:436,x:274,y:135},"Bruno Marzipan":{size:396,x:340,y:221},"Crustia Winkleman":{size:349,x:345,y:285},
+  "Crusty Springfield":{size:357,x:305,y:269},"Dave Grohlling Pin":{size:395,x:348,y:198},"Dough-a-Lipa":{size:366,x:322,y:262},
+  "Dr Choux":{size:457,x:289,y:113},"Icing Charles":{size:446,x:293,y:118},"Kylie Minceogue":{size:397,x:302,y:204},
+  "Luke Piewalker":{size:443,x:268,y:118},"Piegel Mansell":{size:391,x:344,y:211},"Pyle Walker":{size:378,x:327,y:241},
+  "R2-D-Licious":{size:231,x:400,y:507}
+};
 const FRAME_COUNT=REAL_REPLAY.values[0].length;
 const FINAL_ACTION=FRAME_COUNT;
 const FRIDAY_MIDNIGHT_ACTION=162;
@@ -103,26 +136,56 @@ const beats=[
   {action:141,id:'dave',type:'TASTING NOTE',title:'THIS PIE IS MY HERO',versus:'Match 141',quote:'“This pie is My Hero.” Too late for the lead — but never too late for a Foo Fighters pun.',focus:['dave'],read:5600}
 ].sort((a,b)=>a.action-b.action);
 
-const $=s=>document.querySelector(s),screen=$('#screen'),preflight=$('#preflight'),countdown=$('#countdown'),number=$('#number'),broadcast=$('#broadcast'),raceCard=$('#raceCard'),chart=$('#chart'),runners=$('#runners'),leaderboard=$('#leaderboard'),commentary=$('#commentary'),finale=$('#finale'),camera=$('#camera');
-let playing=false,muted=false,timers=[],audio,forcedLeader='';
+const $=s=>document.querySelector(s),screen=$('#screen'),preflight=$('#preflight'),countdown=$('#countdown'),number=$('#number'),broadcast=$('#broadcast'),raceCard=$('#raceCard'),chart=$('#chart'),runners=$('#runners'),leaderboard=$('#leaderboard'),commentary=$('#commentary'),finale=$('#finale');
+const SVG='http://www.w3.org/2000/svg',W=1000,H=620,LEFT=54,RIGHT=18,TOP=24,BOTTOM=45,MAX_LOG=3.7;
+const TIME_MS=REPLAY_TIMES.map(Date.parse),START_TIME=TIME_MS[0],END_TIME=TIME_MS.at(-1),TIME_SPAN=END_TIME-START_TIME;
+const chartHeads=new Map();let revealRect,cursorLine,playing=false,muted=false,timers=[],audio,forcedLeader='';
 const wait=ms=>new Promise(resolve=>timers.push(setTimeout(resolve,ms)));
+const svg=(tag,attrs={},parent=chart,text='')=>{const el=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text)el.textContent=text;parent.append(el);return el};
+const xForFrame=i=>LEFT+(W-LEFT-RIGHT)*(TIME_MS[i]-START_TIME)/TIME_SPAN;
+const yForValue=v=>TOP+(H-TOP-BOTTOM)*(.5-(v/10000)/(MAX_LOG*2.2));
 function frameFor(p){return Math.max(0,Math.min(FRAME_COUNT-1,Math.round(p/100*(FRAME_COUNT-1))))}
 function logFor(f,p){return f.series?.[frameFor(p)]??null}
-function yFor(f,p){const v=logFor(f,p);return v===null?null:Math.max(8,Math.min(92,50+v/37000*42))}
-function buildChart(){fighters.forEach(f=>{const pts=[];f.series.forEach((v,i)=>{if(v!==null)pts.push(`${i/(FRAME_COUNT-1)*1000},${(100-yFor(f,i/(FRAME_COUNT-1)*100))*5.2}`)});const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');path.setAttribute('points',pts.join(' '));path.setAttribute('stroke',f.c);path.dataset.id=f.id;path.classList.add('trajectory');chart.append(path);const el=document.createElement('div');el.className='runner'+(f.masked?' masked':'');el.dataset.id=f.id;el.style.setProperty('--c',f.c);el.innerHTML=`<i class="disc">${f.masked?'':`<img src="${f.image}" alt="${f.real}">`}</i><span>${f.name}</span>`;runners.append(el)})}
-function updateRanks(p){const ranked=fighters.filter(f=>logFor(f,p)!==null).sort((a,b)=>logFor(b,p)-logFor(a,p));if(forcedLeader){const f=fighters.find(x=>x.id===forcedLeader),i=ranked.indexOf(f);if(i>0){ranked.splice(i,1);ranked.unshift(f)}}leaderboard.innerHTML=ranked.slice(0,5).map((f,i)=>`<div class="rank ${f.masked?'masked':''}" style="--c:${f.c}"><b>${i+1}</b><span class="name"><i class="mini" style="${f.masked?'':`background-image:url('${f.image}')`}"></i>${f.name}</span><span class="score">${Math.exp(logFor(f,p)/10000).toFixed(4)}</span></div>`).join('');return ranked}
-function render(p,duration=.2){screen.style.setProperty('--progress',p+'%');screen.style.setProperty('--tick',duration+'s');const ranked=updateRanks(p);document.querySelectorAll('.runner').forEach(el=>{const f=fighters.find(x=>x.id===el.dataset.id),y=yFor(f,p);el.style.display=y===null?'none':'flex';if(y===null)return;el.style.setProperty('--x',Math.min(97,p)+'%');el.style.setProperty('--y',(100-y)+'%');el.classList.toggle('leader',(forcedLeader||ranked[0]?.id)===f.id)})}
+function buildChart(){
+  chart.replaceChildren();chartHeads.clear();
+  const defs=svg('defs');
+  const reveal=svg('clipPath',{id:'revealed'},defs);revealRect=svg('rect',{x:0,y:0,width:LEFT,height:H},reveal);
+  const mask=svg('clipPath',{id:'portrait-mask'},defs);svg('circle',{cx:0,cy:0,r:18},mask);
+  const plotRight=W-RIGHT,plotBottom=H-BOTTOM;
+  svg('rect',{x:LEFT,y:TOP,width:plotRight-LEFT,height:plotBottom-TOP,fill:'#3f3740'});
+  const firstDay=new Date(START_TIME);firstDay.setUTCHours(0,0,0,0);
+  for(let day=firstDay.getTime();day<=END_TIME+86400000;day+=86400000){
+    for(const [a,b] of [[day,day+8*3600000],[day+16*3600000,day+24*3600000]]){
+      const start=Math.max(a,START_TIME),end=Math.min(b,END_TIME);if(end>start)svg('rect',{x:LEFT+(plotRight-LEFT)*(start-START_TIME)/TIME_SPAN,y:TOP,width:(plotRight-LEFT)*(end-start)/TIME_SPAN,height:plotBottom-TOP,fill:'#132036'});
+    }
+    if(day>START_TIME&&day<END_TIME){const x=LEFT+(plotRight-LEFT)*(day-START_TIME)/TIME_SPAN;svg('line',{x1:x,y1:TOP,x2:x,y2:plotBottom,stroke:'#f4e4c1','stroke-opacity':.36,'stroke-dasharray':'5 5'});}
+  }
+  for(const value of [-MAX_LOG,-MAX_LOG/2,0,MAX_LOG/2,MAX_LOG]){const y=yForValue(value*10000);svg('line',{x1:LEFT,y1:y,x2:plotRight,y2:y,stroke:'#f4e4c1','stroke-opacity':value===0?.34:.16});svg('text',{x:LEFT-7,y:y+4,'text-anchor':'end',fill:'#f4e4c1','fill-opacity':.8,'font-size':11,'font-weight':700},chart,value.toFixed(1));}
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',hour:'2-digit',minute:'2-digit'});
+  for(let i=0;i<7;i++){const t=START_TIME+TIME_SPAN*i/6,x=LEFT+(plotRight-LEFT)*i/6;svg('line',{x1:x,y1:plotBottom,x2:x,y2:plotBottom+5,stroke:'#f4e4c1','stroke-opacity':.5});svg('text',{x,y:H-15,'text-anchor':i===0?'start':i===6?'end':'middle',fill:'#f4e4c1','fill-opacity':.82,'font-size':10,'font-weight':700},chart,fmt.format(new Date(t)));}
+  const trails=svg('g',{'clip-path':'url(#revealed)'});
+  for(const f of fighters){
+    let d='';f.series.forEach((v,i)=>{if(v!==null)d+=(d?'L':'M')+xForFrame(i).toFixed(2)+' '+yForValue(v).toFixed(2)+' '});
+    const path=svg('path',{d,stroke:f.c,class:'trajectory','data-id':f.id},trails);path.style.color=f.c;
+    const head=svg('g',{class:'chart-head','data-id':f.id});head.style.setProperty('--c',f.c);head.style.color=f.c;
+    svg('circle',{class:'head-ring',cx:0,cy:0,r:20,fill:f.masked?'#fff':'#202235',stroke:f.c,'stroke-width':3},head);
+    if(!f.masked){const crop=PORTRAIT_CROPS[f.real],scale=36/crop.size;svg('image',{href:f.image,x:-18-crop.x*scale,y:-18-crop.y*scale,width:1024*scale,height:1024*scale,'clip-path':'url(#portrait-mask)',preserveAspectRatio:'none'},head);}
+    svg('title',{},head,f.name);chartHeads.set(f.id,head);
+  }
+  cursorLine=svg('line',{x1:LEFT,y1:TOP,x2:LEFT,y2:plotBottom,stroke:'#fff6cf','stroke-width':2,'stroke-opacity':.85});
+}
+function updateRanks(p){const ranked=fighters.filter(f=>logFor(f,p)!==null).sort((a,b)=>logFor(b,p)-logFor(a,p));if(forcedLeader){const f=fighters.find(x=>x.id===forcedLeader),i=ranked.indexOf(f);if(i>0){ranked.splice(i,1);ranked.unshift(f)}}return ranked}
+function render(p,duration=.2){const frame=frameFor(p),x=xForFrame(frame),ranked=updateRanks(p);screen.style.setProperty('--progress',((x-LEFT)/(W-LEFT-RIGHT)*100)+'%');screen.style.setProperty('--tick',duration+'s');revealRect?.setAttribute('width',x);cursorLine?.setAttribute('x1',x);cursorLine?.setAttribute('x2',x);for(const f of fighters){const head=chartHeads.get(f.id),v=f.series[frame];if(v===null){head.style.display='none';continue}head.style.display='';head.setAttribute('transform',`translate(${x} ${yForValue(v)})`);head.classList.toggle('leader',(forcedLeader||ranked[0]?.id)===f.id)}}
 function tone(freq,d=.1,type='square',gain=.035){if(muted)return;audio||=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
-function focus(ids,on){document.querySelectorAll('.trajectory,.runner').forEach(el=>{const hit=ids.includes(el.dataset.id);el.classList.toggle('focus',on&&hit);el.classList.toggle('dim',on&&!hit)})}
-function panTo(action,duration=1.1){const p=progressForAction(action),visible=47.6,left=Math.max(-visible/2,Math.min(100-visible/2,p-visible/2));camera.style.setProperty('--scale','2.1');camera.style.setProperty('--pan',(-left)+'%');camera.style.setProperty('--camera-time',duration+'s')}
+function focus(ids,on){document.querySelectorAll('.trajectory,.chart-head').forEach(el=>{const hit=ids.includes(el.dataset.id);el.classList.toggle('focus',on&&hit);el.classList.toggle('dim',on&&!hit)})}
 function showBeat(h){const f=fighters.find(x=>x.id===h.id);forcedLeader=h.type.includes('LEAD')?h.id:forcedLeader;render(progressForAction(h.action),.35);raceCard.classList.remove('fast');raceCard.classList.add('slow');$('#speedText').textContent=`PAUSED · ${h.type.includes('LEAD')?'ACTION':'MATCH'} ${h.action}`;$('#eventTag').textContent=h.type;$('#eventTitle').textContent=h.title;$('#eventProduct').innerHTML=`<b>${f.name}</b><br>${f.product}`;$('#eventVersus').textContent=h.versus;$('#eventQuote').textContent=h.quote;commentary.classList.add('show');focus(h.focus,true)}
 function hideBeat(){raceCard.classList.add('fast');raceCard.classList.remove('slow');commentary.classList.remove('show');focus([],false)}
-async function scheduleReplay(){camera.style.setProperty('--scale','1');camera.style.setProperty('--pan','0%');camera.style.setProperty('--camera-time','0s');$('#speedText').textContent='FRIDAY · MIDNIGHT';$('#eventTag').textContent='RACE CONTROL';$('#eventTitle').textContent='THE FIELD AT MIDNIGHT';$('#eventProduct').innerHTML='<b>The championship so far</b><br>A wide establishing shot before the replay';$('#eventVersus').textContent='The scene is set';$('#eventQuote').textContent='One crowded week. Twenty-one lead changes. One final morning to come.';commentary.classList.add('show');await wait(4300);commentary.classList.remove('show');raceCard.classList.remove('establishing');render(0,0);panTo(1,1.7);await wait(1900);let last=0;for(const h of beats){if(!playing)return;const close=h.action-last<=3;panTo(h.action,close?.65:1.25);render(progressForAction(h.action),close?.65:1.25);$('#speedText').textContent=close?'PAN · NEXT INCIDENT':'8× REPLAY SPEED';await wait(close?800:1450);showBeat(h);await wait(h.read||3400);hideBeat();last=h.action}panTo(FINAL_ACTION,1.3);render(100,1.3);await wait(1900);finish()}
+async function scheduleReplay(){$('#speedText').textContent='FRIDAY · MIDNIGHT';$('#eventTag').textContent='RACE CONTROL';$('#eventTitle').textContent='THE FIELD AT MIDNIGHT';$('#eventProduct').innerHTML='<b>The championship so far</b><br>A wide establishing shot before the replay';$('#eventVersus').textContent='The scene is set';$('#eventQuote').textContent='One crowded week. Twenty-one lead changes. One final morning to come.';commentary.classList.add('show');await wait(4300);commentary.classList.remove('show');raceCard.classList.remove('establishing');render(0,0);await wait(1500);let last=0;for(const h of beats){if(!playing)return;const close=h.action-last<=3;render(progressForAction(h.action),close?.42:.85);$('#speedText').textContent=close?'NEXT INCIDENT · SAME WIDE SHOT':'8× REPLAY SPEED · WIDE SHOT';await wait(close?650:1200);showBeat(h);await wait(h.read||3400);hideBeat();last=h.action}render(100,1);await wait(1500);finish()}
 function beginReplay(){countdown.classList.remove('on');screen.style.setProperty('--friday-progress',progressForAction(FRIDAY_MIDNIGHT_ACTION)+'%');render(progressForAction(FRIDAY_MIDNIGHT_ACTION),0);raceCard.classList.add('establishing');broadcast.classList.add('live');scheduleReplay()}
 function runCountdown(){preflight.classList.add('gone');countdown.classList.add('on');let n=5;const step=()=>{number.textContent=n;number.classList.remove('pop');void number.offsetWidth;number.classList.add('pop');tone(90+n*15,.14,'sine',.06);if(n-->1)timers.push(setTimeout(step,850));else timers.push(setTimeout(beginReplay,930))};step()}
 function start(){if(playing)return;playing=true;forcedLeader='';finale.classList.remove('show');runCountdown()}
 function finish(){playing=false;hideBeat();broadcast.classList.remove('live');finale.classList.add('show');tone(261,.8,'sawtooth',.035);timers.push(setTimeout(()=>tone(392,1,'sawtooth',.035),160));timers.push(setTimeout(()=>tone(523,1.4,'sawtooth',.04),320))}
-function reset(){timers.forEach(clearTimeout);timers=[];playing=false;forcedLeader='';countdown.classList.remove('on');broadcast.classList.remove('live');finale.classList.remove('show');preflight.classList.remove('gone');hideBeat();camera.style.setProperty('--scale','1');camera.style.setProperty('--pan','0%');render(0)}
+function reset(){timers.forEach(clearTimeout);timers=[];playing=false;forcedLeader='';countdown.classList.remove('on');broadcast.classList.remove('live');finale.classList.remove('show');preflight.classList.remove('gone');hideBeat();render(0)}
 $('#start').onclick=start;$('#again').onclick=reset;$('#skip').onclick=()=>{timers.forEach(clearTimeout);finish()};$('#mute').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on'};$('#full').onclick=()=>document.documentElement.requestFullscreen?.();document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!playing)start()}if(e.key==='Escape')reset();if(e.key.toLowerCase()==='f')document.documentElement.requestFullscreen?.()});buildChart();render(0);
 </script>
 </body>
