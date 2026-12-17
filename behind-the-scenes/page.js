@@ -2,8 +2,15 @@ const $=s=>document.querySelector(s)
 const poses=['red-neutral','red-win','red-lose','white-neutral','white-win','white-lose']
 const inputs=['Headshot','Red neutral','Red neutral','Red neutral','Red win + white neutral','Red loss + white neutral']
 poses.forEach((v,i)=>$('#flow').insertAdjacentHTML('beforeend','<div><span>'+inputs[i]+' ↓</span><img alt="" src="36-'+v+'.webp"><strong>'+(i+1)+' · '+v.replace('-',' ').replace('lose','loss')+'</strong></div>'))
-const names=['The shopping','The contenders','Paper bags ready','Printing labels','Out of the box','Fighters in disguise','The Mince Meet','Ready to go','Tied up for Christmas']
+const names=['The shopping','The contenders','Paper bags ready','Printing card backs','Out of the box','Fighters in disguise','The Mince Meet','Ready to go (times five)','Tied up for Christmas']
 for(const i of [0,1,2,3,4,5,8,7])$('#gallery').insertAdjacentHTML('beforeend','<a href="'+i+'.webp"><figure><img loading="lazy" src="'+i+'.webp" alt=""><figcaption>'+names[i]+'</figcaption></figure></a>')
+const bags = $('#gallery img[src="2.webp"]')
+const frame = document.createElement('div')
+frame.style.cssText = 'position:relative;aspect-ratio:4/3;overflow:hidden'
+bags.before(frame)
+frame.append(bags)
+bags.style.cssText = 'position:absolute;left:12.5%;top:-16.666667%;width:75%;max-width:none;aspect-ratio:3/4;transform:rotate(-90deg);height:auto'
+bags.alt = 'Paper bags ready'
 document.querySelectorAll('.film').forEach(f=>{
  const name=f.dataset.film
  f.innerHTML='<video controls playsinline preload="none" poster="'+name+'.jpg" src="'+name+'.webm"></video>'
