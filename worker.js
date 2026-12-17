@@ -46,11 +46,13 @@ async function deepDiveData(env) {
     return Response.json({error:'Deep-dive data is temporarily unavailable.'},{status:503,headers:{'Cache-Control':'no-store'}});
   }
 }
-export default {
+const publicPages = {
   async fetch(request, env) {
     const url = new URL(request.url);
     const {pathname: path} = url;
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && path === '/behind-the-scenes') return Response.redirect(new URL('/behind-the-scenes/',url),301);
+    if (read && path.startsWith('/behind-the-scenes/')) return env.ASSETS.fetch(request);
     if (read && path === '/') return Response.redirect(new URL('/grand-finale' + url.search, url), 302);
     if (env.ENABLE_CHAMPIONSHIP_PREVIEW === 'true' && (path === '/championship-preview/' || path === '/championship-preview')) return championshipPage(request, env);
     // The finale is deliberately unlinked, but remains directly accessible in holding mode.
@@ -158,3 +160,15 @@ export default {
   }
 };
 
+
+export default {
+  async fetch(request,env) {
+    const response = await publicPages.fetch(request,env);
+    if (request.method !== 'GET' || !/^\/(late|coming-soon|rules|arena|qualifying|m)\/?(index\.html)?$/.test(new URL(request.url).pathname) ||
+        !response.headers.get('content-type')?.includes('text/html')) return response;
+    return new HTMLRewriter().on('body',{element(body){
+      body.prepend("<nav aria-label=\"Pie vs Pie\" style=\"display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;background:#17192e;padding:13px;font:700 15px/1.35 Arial,sans-serif\"><a style=\"color:#fff1cf;text-decoration:underline;text-underline-offset:4px\" href=\"/grand-finale\">Championship Replay</a><a style=\"color:#fff1cf;text-decoration:underline;text-underline-offset:4px\" href=\"/deep-dive\">Results Deep Dive</a><a style=\"color:#fff1cf;text-decoration:underline;text-underline-offset:4px\" href=\"/behind-the-scenes/\">Behind the scenes</a></nav>",{html:true});
+      body.append("<div style=\"background:#9e1230;color:white;text-align:center;padding:15px;font:16px/1.45 Arial,sans-serif\"><a style=\"display:block;color:white\" href=\"https://givestar.io/gs/dragons-back-race-2027-7182\" target=\"_blank\" rel=\"noopener noreferrer\">If you have enjoyed Pie vs Pie, please consider <strong>donating to CALM on my fundraising page.</strong></a><a style=\"display:block;color:white\" href=\"https://givestar.io/gs/dragons-back-race-2027-7182\" target=\"_blank\" rel=\"noopener noreferrer\">If you have any feedback or character suggestions, please use the Message box on this page.</a></div>",{html:true});
+    }}).transform(response);
+  }
+};

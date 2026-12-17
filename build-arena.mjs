@@ -39,3 +39,5 @@ copy('grand-finale.html');
 for (const name of readdirSync('images/finale')) copy('images/finale/' + name);
 copy('deep-dive.html');
 
+
+for (const name of readdirSync('behind-the-scenes')) if (/\.(html|webm|js|webp|jpg|png)$/.test(name)) copy('behind-the-scenes/' + name);
