@@ -91,6 +91,11 @@
       .stats{grid-template-columns:1fr 1fr}.bar{grid-template-columns:105px 1fr 44px}
       .table-wrap{max-height:70vh}th,td{padding:9px 10px}
     }
+  #pie-tip{position:fixed;z-index:9999;pointer-events:none;background:#171727;color:#fff4d9;border:2px solid #ffcc55;padding:10px 14px;border-radius:10px;font:15px/1.4 Arial;white-space:pre-line;width:max-content;max-width:min(310px,85vw);box-sizing:border-box;box-shadow:0 6px 24px #0006}
+    svg g.pie-mark{cursor:pointer}
+    svg.inspecting .pie-mark:not(.selected){opacity:.23}
+    .selected .track{stroke-width:5;stroke-opacity:1}
+    .selected circle{stroke:white;stroke-width:3;opacity:1}
   </style>
 </head>
 <body><nav aria-label="Pie vs Pie" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;background:#17192e;padding:13px;font:700 15px/1.35 Arial,sans-serif"><a style="color:#fff1cf;text-decoration:underline;text-underline-offset:4px" href="/grand-finale">Championship Replay</a><a style="color:#fff1cf;text-decoration:underline;text-underline-offset:4px" href="/deep-dive">Results Deep Dive</a><a style="color:#fff1cf;text-decoration:underline;text-underline-offset:4px" href="/behind-the-scenes/">Behind the scenes</a></nav>
@@ -311,7 +316,61 @@
 </main>
 
 <footer>PIE VS PIE 2026 · Blind tasting, weighted decisions and an unreasonable amount of pastry.</footer>
+<div id="pie-tip" hidden></div>
 <script>
+const labelPie=(()=>{
+  const tip=document.getElementById('pie-tip');
+  const products=new Map([...document.querySelectorAll('.table-card tbody tr')].map(r=>[r.cells[1].textContent.trim(),r.cells[2].textContent.trim()]));
+  let active;
+  function hide(){
+    if(active){
+      active.ownerSVGElement.classList.remove('inspecting');
+      active.classList.remove('selected');
+      active=null;
+    }
+    tip.hidden=true;
+  }
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pie-mark'))hide()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+  window.addEventListener('scroll',hide,true);
+  window.addEventListener('resize',hide);
+  return (g,name,info)=>{
+    const svg=g.ownerSVGElement;
+    svg.setAttribute('role','group');
+    const label=name+' · 2026\n'+products.get(name)+'\n'+info;
+    g.classList.add('pie-mark');
+    g.setAttribute('tabindex','0');
+    g.setAttribute('role','img');
+    g.setAttribute('aria-label',label);
+    const line=g.querySelector('line');
+    if(line){
+      const hit=line.cloneNode();
+      hit.setAttribute('stroke','transparent');
+      hit.setAttribute('stroke-width',12);
+      hit.setAttribute('vector-effect','non-scaling-stroke');
+      hit.removeAttribute('stroke-dasharray');
+      g.prepend(hit);
+      line.classList.add('track');
+    }
+    function show(e){
+      if(active!==g){
+        hide();
+        active=g;
+        svg.classList.add('inspecting');
+        g.classList.add('selected');
+        tip.textContent=label;
+        tip.hidden=false;
+      }
+      const rect=g.querySelector('circle').getBoundingClientRect();
+      const x=e.clientX??rect.left,y=e.clientY??rect.top;
+      tip.style.left=Math.max(6,Math.min(x+15,innerWidth-tip.offsetWidth-6))+'px';
+      tip.style.top=Math.max(6,y+tip.offsetHeight+18<innerHeight?y+15:y-tip.offsetHeight-15)+'px';
+    }
+    for(const type of ['pointerenter','pointermove','focus','click'])g.addEventListener(type,show);
+    for(const type of ['pointerleave','blur'])g.addEventListener(type,e=>{if(active===g&&e.pointerType!=='touch')hide()});
+  };
+})();
+
 (()=>{
   const data=[
     ['C3-Pie0',67,1.4048],['Tom Crust',100,.0784],['Jammy Oliver',100,2.8103],['Dough-a-Lipa',100,.3731],
@@ -333,7 +392,7 @@
   const yl=el('text',{x:18,y:(top+h-bottom)/2,fill:'#f4e4c1','font-size':17,'font-weight':'bold','text-anchor':'middle'},'BTL SCORE →');yl.setAttribute('transform','rotate(-90 18 '+((top+h-bottom)/2)+')');
   const fp=data.filter(d=>front.has(d[0])).sort((a,b)=>a[1]-b[1]);
   el('polyline',{points:fp.map(d=>x(d[1])+','+y(d[2])).join(' '),fill:'none',stroke:'#ffcc55','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
-  for(const [name,price,score] of data){const isFront=front.has(name),g=document.createElementNS(ns,'g');svg.append(g);const c=document.createElementNS(ns,'circle');for(const [k,v] of Object.entries({cx:x(price),cy:y(score),r:isFront?9:5,fill:isFront?'#ffcc55':'#f4e4c1',stroke:isFront?'#dc143c':'#121525','stroke-width':isFront?4:1,opacity:isFront?1:.72}))c.setAttribute(k,v);const title=document.createElementNS(ns,'title');title.textContent=name+' · '+price+'p · BTL '+score; c.append(title);g.append(c);if(isFront){const t=document.createElementNS(ns,'text');t.setAttribute('x',x(price)+12);t.setAttribute('y',y(score)-12);t.setAttribute('fill','#ffcc55');t.setAttribute('font-size','16');t.setAttribute('font-weight','bold');t.textContent=name;g.append(t)}}
+  for(const [name,price,score] of data){const isFront=front.has(name),g=document.createElementNS(ns,'g');svg.append(g);const c=document.createElementNS(ns,'circle');for(const [k,v] of Object.entries({cx:x(price),cy:y(score),r:isFront?9:5,fill:isFront?'#ffcc55':'#f4e4c1',stroke:isFront?'#dc143c':'#121525','stroke-width':isFront?4:1,opacity:isFront?1:.72}))c.setAttribute(k,v);g.append(c);labelPie(g,name,price+'p per pie · BTL '+score+(isFront?' · On the polar':''));if(isFront){const t=document.createElementNS(ns,'text');t.setAttribute('x',x(price)+12);t.setAttribute('y',y(score)-12);t.setAttribute('fill','#ffcc55');t.setAttribute('font-size','16');t.setAttribute('font-weight','bold');t.textContent=name;g.append(t)}}
 })();
 </script>
 
@@ -366,13 +425,13 @@
     [2024,2025,2026].forEach(year=>{node('line',{x1:x[year],x2:x[year],y1:T,y2:H-B,stroke:'#777b90','stroke-opacity':.4});node('text',{x:x[year],y:H-24,fill:'#f4e4c1','font-size':20,'font-weight':'bold','text-anchor':'middle'},year)});
     const yl=node('text',{x:20,y:(T+H-B)/2,fill:'#f4e4c1','font-size':16,'font-weight':'bold','text-anchor':'middle'},'NORMALISED FIELD POSITION');yl.setAttribute('transform','rotate(-90 20 '+((T+H-B)/2)+')');
 
-    productHistory.forEach((d,i)=>{const rank26=currentRank.get(d[2]);if(!rank26)return;const a=pct(d[1],18),b=pct(rank26,currentField),color=i<6?'#ffcc55':'#f4e4c1',g=node('g',{});node('line',{x1:x[2024],y1:y(a),x2:x[2026],y2:y(b),stroke:color,'stroke-width':i<6?3:1.5,'stroke-opacity':i<6?.9:.34},null,g);node('circle',{cx:x[2024],cy:y(a),r:i<6?5:3,fill:color},null,g);node('circle',{cx:x[2026],cy:y(b),r:i<6?5:3,fill:color},null,g);node('title',{},d[0]+' · 2024 rank '+d[1]+' → 2026 rank '+rank26,g);if(i<4)node('text',{x:x[2026]+9,y:y(b)+4,fill:color,'font-size':13,'font-weight':'bold'},d[2],g)});
+    productHistory.forEach((d,i)=>{const rank26=currentRank.get(d[2]);if(!rank26)return;const a=pct(d[1],18),b=pct(rank26,currentField),color=i<6?'#ffcc55':'#f4e4c1',g=node('g',{});node('line',{x1:x[2024],y1:y(a),x2:x[2026],y2:y(b),stroke:color,'stroke-width':i<6?3:1.5,'stroke-opacity':i<6?.9:.34},null,g);node('circle',{cx:x[2024],cy:y(a),r:i<6?5:3,fill:color},null,g);node('circle',{cx:x[2026],cy:y(b),r:i<6?5:3,fill:color},null,g);labelPie(g,d[2],'2024 · '+d[0]+(d[0]==='Asda Yummy'?' (match unconfirmed)':'')+'\n2024 rank '+d[1]+' → 2026 rank '+rank26);if(i<4)node('text',{x:x[2026]+9,y:y(b)+4,fill:color,'font-size':13,'font-weight':'bold'},d[2],g)});
     const legacy=(payload.history&&payload.history['2025'])||[],legacyField=legacy.length;
     const returning=legacy.filter(r=>currentRank.has(r.name)).map((r,i)=>({name:r.name,from:r.rank||i+1,to:currentRank.get(r.name)})).sort((a,b)=>Math.abs(pct(b.from,legacyField)-pct(b.to,currentField))-Math.abs(pct(a.from,legacyField)-pct(a.to,currentField))).slice(0,10);
-    returning.forEach((d,i)=>{const a=pct(d.from,legacyField),b=pct(d.to,currentField),g=node('g',{});node('line',{x1:x[2025],y1:y(a),x2:x[2026],y2:y(b),stroke:'#88e6ff','stroke-width':i<5?3:1.5,'stroke-dasharray':'8 6','stroke-opacity':i<5?.9:.45},null,g);node('circle',{cx:x[2025],cy:y(a),r:4,fill:'#88e6ff'},null,g);node('title',{},d.name+' · 2025 rank '+d.from+' → 2026 rank '+d.to,g)});
+    returning.forEach((d,i)=>{const a=pct(d.from,legacyField),b=pct(d.to,currentField),g=node('g',{});node('line',{x1:x[2025],y1:y(a),x2:x[2026],y2:y(b),stroke:'#88e6ff','stroke-width':i<5?3:1.5,'stroke-dasharray':'8 6','stroke-opacity':i<5?.9:.45},null,g);node('circle',{cx:x[2025],cy:y(a),r:4,fill:'#88e6ff'},null,g);labelPie(g,d.name,'Fighter rank · 2025 #'+d.from+' → 2026 #'+d.to)});
     const biggestProducts=productHistory.map(d=>({label:d[0],from:d[1],to:currentRank.get(d[2]),fighter:d[2]})).filter(d=>d.to).sort((a,b)=>(a.to-a.from)-(b.to-b.from));
     const top=biggestProducts[0],suffix=top.to===1?'st':top.to===2?'nd':top.to===3?'rd':'th';
-    document.getElementById('history-summary').innerHTML='<div><strong>'+legacyField+' pies in 2025</strong>The archived votes are included wherever fighter identities return.</div><div><strong>'+esc(top.fighter)+'</strong>Biggest returning-product rise: '+esc(top.label)+' moved from '+top.from+'th to '+top.to+suffix+'.</div><div><strong>'+returning.length+' returning fighters</strong>Dashed blue lines compare the largest 2025–26 moves.</div>';
+    document.getElementById('history-summary').innerHTML='<div><strong>'+legacyField+' pies in 2025</strong>'+(legacyField?'Archived votes are included for returning fighters.':'No 2025 results returned by the archive.')+'</div><div><strong>'+esc(top.fighter)+'</strong>Biggest returning-product rise: '+esc(top.label)+' moved from '+top.from+'th to '+top.to+suffix+'.</div><div><strong>'+returning.length+' returning fighters</strong>Dashed blue lines compare the largest 2025–26 moves.</div>';
 
     const matches=payload.matches||[],rankOrder=new Map(currentRows.map((r,i)=>[r.name,i]));
     const names=[...new Set(matches.flatMap(m=>[m.red,m.white]))].sort((a,b)=>(rankOrder.get(a)??999)-(rankOrder.get(b)??999)||a.localeCompare(b));
